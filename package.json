@@ -1,6 +1,8 @@
 {
   "name": "cypress-e2e-suite",
   "version": "1.0.0",
+  "license": "MIT",
+  "author": "Syed Ahamed G S Mohideen",
   "private": true,
   "type": "module",
   "description": "A Cypress suite with page objects, shared components, tags, reruns and code coverage",
