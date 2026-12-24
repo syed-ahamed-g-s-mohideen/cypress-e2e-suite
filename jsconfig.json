@@ -1,0 +1,15 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "types": ["cypress", "cypress-axe"],
+        "paths": {
+            "@common/*": ["./cypress/support/common/*"],
+            "@components/*": ["./cypress/support/components/*"],
+            "@pages/*": ["./cypress/support/pages/*"],
+            "@utils/*": ["./cypress/support/utils/*"]
+        }
+    },
+    "include": ["app/**/*.js", "cypress/**/*.js", "*.js"]
+}

@@ -1,0 +1,80 @@
+# Cypress end-to-end suite
+
+A small Cypress suite that shows how a large one is organised: page objects, shared components, tags, reruns that report
+flaky specs, and code coverage. It needs no account and no key.
+
+| Module | Runs against | What it covers |
+|---|---|---|
+| `tasks` | the small app in [`app/`](app) | add, complete, delete, filter, saved data, refused titles, **code coverage** |
+| `shop` | [Toolshop](https://practicesoftwaretesting.com) | search, sort, filter, stock, cart, contact form |
+| `records` | [DemoQA](https://demoqa.com/webtables) | add, edit, delete and search records, refused forms |
+| `files` | [The Internet](https://the-internet.herokuapp.com) | upload, download, sortable table |
+| `accessibility` | all of them | critical axe rules |
+
+## Run it
+
+Needs Google Chrome, and Node 22, 24 or 26 and later (Cypress 16 does not support Node 25).
+
+```bash
+npm install
+npm run cy:open         # pick a spec and watch it
+npm run cy:run          # everything
+npm run cy:smoke        # critical paths
+npm run cy:regression   # the rest
+npm run cy:a11y         # accessibility
+npm run cy:coverage     # the task list, with a coverage report in coverage/index.html
+npm run lint
+```
+
+Every command starts the task list on port 5180 and stops it at the end.
+
+One spec, without reruns:
+
+```bash
+npm run cy:run -- --spec cypress/tests/shop/shop_cart_spec.js --reruns 0
+```
+
+## How it is organised
+
+```text
+app/                                        the task list, a small app to measure coverage on
+cypress/
+  tests/<module>/<module>_<topic>_spec.js   what is tested, as steps
+  support/pages/<name>Page/                 one page: its selectors and what a user can do on it
+  support/components/<name>/                parts that several pages share (table, toaster, accessibility)
+  support/utils, support/common             tags, test data, site addresses
+  scripts/run.js                            runs, reruns failed specs, writes the summary
+```
+
+- **A spec never calls `cy`.** It calls page objects, so a changed page is fixed in one place. A lint rule enforces it.
+- **A page gets shared actions from components.** `attachComponent` adds a component's methods to a page and refuses two
+  methods with the same name.
+- **A list of cases is a named constant** looped with `forEach`, as in `shop_contact_spec.js`.
+- **Tests make their own data** (`uniqueName`) and never rely on another test or on today's stock.
+- **What the site returns can be controlled.** `shopPage.stubProducts` decides the product list, and
+  `contactPage.stubSend` keeps test messages from reaching the site.
+- **A rerun never hides a problem.** Only failed specs run again. A spec that passes on the rerun is listed as flaky in
+  `cypress/results/summary.json`, and the first failure's screenshots stay in `cypress/attempts/`.
+
+## Code coverage
+
+Coverage needs the app's own source, which a public site does not give, so it is measured on the task list only.
+`cy:coverage` makes Vite add Istanbul counters to `app/src`, and `@cypress/code-coverage` collects them after each test.
+The run fails when statements, branches, functions or lines fall below 95% (`.nycrc.json`).
+
+## Lint
+
+ESLint checks the Cypress, SonarJS, import and formatting rules, and JSDoc: every class, method, hook and test needs a
+comment that matches its parameters.
+
+## Continuous integration
+
+GitHub Actions runs lint and coverage on every push. The public sites can be slow or down, which says nothing about a
+commit, so their tests run weekly or by hand.
+
+## Limits
+
+- The public sites belong to others. When one is down or changes, its tests fail.
+- The upload test leaves one small text file on The Internet, where everyone can see it.
+- Sign-in and payment are left out on purpose.
+- The Records page breaks three accessibility rules. They are listed in `accessibility_spec.js` and skipped there.

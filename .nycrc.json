@@ -1,0 +1,9 @@
+{
+    "all": true,
+    "include": ["app/src/**/*.js"],
+    "reporter": ["html", "lcov", "text"],
+    "statements": 95,
+    "branches": 95,
+    "functions": 95,
+    "lines": 95
+}

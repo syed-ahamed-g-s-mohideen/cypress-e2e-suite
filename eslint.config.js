@@ -1,0 +1,69 @@
+import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import cypress from 'eslint-plugin-cypress';
+import importPlugin from 'eslint-plugin-import-x';
+import jsdoc from 'eslint-plugin-jsdoc';
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
+import sonarjs from 'eslint-plugin-sonarjs';
+import unusedImports from 'eslint-plugin-unused-imports';
+import globals from 'globals';
+
+/** Hooks and tests, which need a comment as much as a method does. */
+const TEST_BLOCKS = 'ExpressionStatement > CallExpression[callee.name=/^(it|before|beforeEach|after|afterEach)$/]';
+
+export default [
+    { ignores: ['.nyc_output/', 'coverage/', 'cypress/{attempts,downloads,results}/'] },
+    js.configs.recommended,
+    sonarjs.configs.recommended,
+    jsdoc.configs['flat/recommended-error'],
+    { languageOptions: { globals: globals.node } },
+    { files: ['app/src/**/*.js'], languageOptions: { globals: globals.browser } },
+    { files: ['cypress/{support,tests}/**/*.js'], ...cypress.configs.recommended },
+    {
+        plugins: {
+            '@stylistic': stylistic,
+            'import-x': importPlugin,
+            'simple-import-sort': simpleImportSort,
+            'unused-imports': unusedImports,
+        },
+        settings: {
+            'import-x/resolver-next': [createTypeScriptImportResolver({ project: 'jsconfig.json' })],
+            jsdoc: { preferredTypes: { Object: 'object' } },
+        },
+        rules: {
+            '@stylistic/arrow-parens': 'error',
+            '@stylistic/comma-dangle': ['error', 'always-multiline'],
+            '@stylistic/eol-last': 'error',
+            '@stylistic/indent': ['error', 4, { SwitchCase: 1 }],
+            '@stylistic/no-multiple-empty-lines': ['error', { max: 1, maxBOF: 0, maxEOF: 0 }],
+            '@stylistic/no-trailing-spaces': 'error',
+            '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
+            '@stylistic/semi': 'error',
+            'dot-notation': 'error',
+            eqeqeq: 'error',
+            'no-var': 'error',
+            'prefer-const': 'error',
+
+            'import-x/no-cycle': 'error',
+            'import-x/no-duplicates': 'error',
+            'import-x/no-unresolved': 'error',
+            'simple-import-sort/exports': 'error',
+            'simple-import-sort/imports': 'error',
+            'unused-imports/no-unused-imports': 'error',
+
+            'jsdoc/no-undefined-types': ['error', { definedTypes: ['Cypress', 'JQuery'] }],
+            'jsdoc/require-description': 'error',
+            'jsdoc/require-jsdoc': ['error', { require: { ClassDeclaration: true, FunctionDeclaration: true, MethodDefinition: true }, checkConstructors: false }],
+            'jsdoc/tag-lines': ['error', 'never', { startLines: 0 }],
+        },
+    },
+    {
+        // A spec reads as steps. Browser commands belong to page objects and components.
+        files: ['cypress/tests/**/*.js'],
+        rules: {
+            'jsdoc/require-jsdoc': ['error', { contexts: [TEST_BLOCKS] }],
+            'no-restricted-globals': ['error', { name: 'cy', message: 'Call a page object or component instead.' }],
+        },
+    },
+];

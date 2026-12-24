@@ -1,0 +1,12 @@
+node_modules/
+.eslintcache
+
+# Written by every run
+.nyc_output/
+coverage/
+cypress/attempts/
+cypress/downloads/
+cypress/results/
+cypress/screenshots/
+cypress/videos/
+*.log

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task list</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Task list</h1>
+      <form data-test="task-form" novalidate>
+        <label>Task <input data-test="task-title" name="title" autocomplete="off" /></label>
+        <label>
+          Priority
+          <select data-test="task-priority" name="priority">
+            <option>Low</option>
+            <option selected>Normal</option>
+            <option>High</option>
+          </select>
+        </label>
+        <button data-test="task-add">Add</button>
+      </form>
+      <p data-test="task-error" role="alert"></p>
+      <nav aria-label="Filter tasks">
+        <button data-test="filter-all" data-filter="all" aria-pressed="true">All</button>
+        <button data-test="filter-open" data-filter="open" aria-pressed="false">Open</button>
+        <button data-test="filter-done" data-filter="done" aria-pressed="false">Done</button>
+      </nav>
+      <ul data-test="task-list"></ul>
+      <p data-test="task-count"></p>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
