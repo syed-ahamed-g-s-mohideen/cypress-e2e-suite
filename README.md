@@ -70,7 +70,8 @@ comment that matches its parameters.
 ## Continuous integration
 
 GitHub Actions runs lint and coverage on every push. The public sites can be slow or down, which says nothing about a
-commit, so their tests run weekly or by hand.
+commit, so their tests run weekly or by hand. The shop blocks GitHub's servers (403), so the `shop` and
+`accessibility` specs run only from a developer machine.
 
 ## Limits
 
