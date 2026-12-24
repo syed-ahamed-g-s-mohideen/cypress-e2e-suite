@@ -7,7 +7,7 @@ import selectors from './selectors';
 const STORAGE_KEY = 'tasks';
 
 /**
- * Class representing the Task List page of the local app and its actions.
+ * The task list of the app in this repository.
  */
 class TasksPage {
     constructor() {
@@ -55,7 +55,7 @@ class TasksPage {
      * @param {string} title - Task title.
      */
     toggleTask(title) {
-        this.getRow(title).find('input').click();
+        this.getRow(title).find(selectors.rowCheckbox).click();
     }
 
     /**
@@ -63,7 +63,7 @@ class TasksPage {
      * @param {string} title - Task title.
      */
     deleteTask(title) {
-        this.getRow(title).find('button').click();
+        this.getRow(title).find(selectors.rowDelete).click();
     }
 
     /**
@@ -106,7 +106,7 @@ class TasksPage {
      * @param {boolean} isDone - Whether it must be ticked.
      */
     verifyDone(title, isDone) {
-        this.getRow(title).find('input').should(isDone ? 'be.checked' : 'not.be.checked');
+        this.getRow(title).find(selectors.rowCheckbox).should(isDone ? 'be.checked' : 'not.be.checked');
     }
 
     /**

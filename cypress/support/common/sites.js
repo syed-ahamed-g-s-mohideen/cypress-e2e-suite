@@ -1,7 +1,4 @@
-/**
- * The public practice sites the suite runs against. They are built for test practice and hold no real data.
- * The task list is the small app in this repository.
- */
+// Public practice sites with no real data, and the task list app of this repository.
 export const SITES = {
     shop: 'https://practicesoftwaretesting.com',
     records: 'https://demoqa.com',

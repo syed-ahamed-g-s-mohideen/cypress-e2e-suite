@@ -1,7 +1,7 @@
 # Cypress end-to-end suite
 
-A small Cypress suite laid out the way a large one would be: page objects, shared components, tags, reruns that report
-flaky specs, and code coverage. It needs no account and no key.
+A small Cypress suite with page objects, shared components, tags, code coverage and reruns that report flaky specs.
+It needs no account and no key.
 
 | Module | Runs against | What it covers |
 |---|---|---|
@@ -13,7 +13,7 @@ flaky specs, and code coverage. It needs no account and no key.
 
 ## Run it
 
-Needs Google Chrome, and Node 22, 24 or 26 and later (Cypress 16 does not support Node 25).
+Needs Google Chrome, and Node 22.22, 24.15 or 26 and later (Cypress 16 does not support Node 25).
 
 ```bash
 npm install
@@ -26,7 +26,7 @@ npm run cy:coverage     # the task list, with a coverage report in coverage/inde
 npm run lint
 ```
 
-Every command starts the task list on port 5180 and stops it at the end.
+Every `cy:` command starts the task list on port 5180 and stops it at the end.
 
 One spec, without reruns:
 

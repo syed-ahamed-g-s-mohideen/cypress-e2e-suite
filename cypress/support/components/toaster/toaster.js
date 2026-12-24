@@ -1,6 +1,4 @@
-const selectors = {
-    message: '[role=alert]',
-};
+import selectors from './selectors';
 
 /**
  * The short message a page shows after an action.

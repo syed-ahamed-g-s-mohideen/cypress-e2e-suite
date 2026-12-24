@@ -6,7 +6,8 @@ const selectors = {
         noResults: '[data-test=no-results]', // Shown when nothing matches
     },
     sort: '[data-test=sort]', // Order of the list
-    filters: '[data-test=filters]', // Category filters
+    categoryLabel: '[data-test=filters] label', // Category filters, by their text
+    categoryCheckbox: 'input', // Box inside a category label
     card: 'a.card[data-test^=product-]', // One product in the list
     productName: '[data-test=product-name]', // Name on a card
     productPrice: '[data-test=product-price]', // Price on a card

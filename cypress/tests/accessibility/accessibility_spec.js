@@ -16,9 +16,9 @@ describe('Accessibility', () => {
     ];
 
     pages.forEach(({ name, page, knownRules }) => {
-    /**
-     * Test Description: Opens the page and verifies that it breaks no critical accessibility rule.
-     */
+        /**
+         * Test Description: Opens the page and verifies that it breaks no critical accessibility rule.
+         */
         it(`${name} has no critical problem`, TEST_TAG_ACCESSIBILITY, () => {
             page.open();
             page.verifyAccessibility({ knownRules });

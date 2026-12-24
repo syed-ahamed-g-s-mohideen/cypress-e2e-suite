@@ -11,6 +11,11 @@ describe('Tasks', () => {
         { description: 'the task is already listed', title: FIRST_TASK.toUpperCase(), error: 'This task is already in the list.' },
     ];
 
+    const damagedCases = [
+        { description: 'is not JSON', savedData: '{not json' },
+        { description: 'is not a list', savedData: '{}' },
+    ];
+
     /**
      * Opens an empty list before each test.
      */
@@ -73,14 +78,16 @@ describe('Tasks', () => {
         tasksPage.verifyDone(FIRST_TASK, true);
     });
 
-    /**
-     * Test Description: Opens the page with damaged saved data and verifies that the list still works.
-     */
-    it('Starts empty when the saved data is damaged', TEST_TAG_REGRESSION, () => {
-        tasksPage.open({ savedData: '{not json' });
-        tasksPage.verifyNoTasks();
-        tasksPage.addTask(FIRST_TASK);
-        tasksPage.verifyTasks([FIRST_TASK]);
+    damagedCases.forEach(({ description, savedData }) => {
+        /**
+         * Test Description: Opens the page with damaged saved data and verifies that the list still works.
+         */
+        it(`Starts empty when the saved data ${description}`, TEST_TAG_REGRESSION, () => {
+            tasksPage.open({ savedData });
+            tasksPage.verifyNoTasks();
+            tasksPage.addTask(FIRST_TASK);
+            tasksPage.verifyTasks([FIRST_TASK]);
+        });
     });
 
     refusedCases.forEach(({ description, title, error }) => {

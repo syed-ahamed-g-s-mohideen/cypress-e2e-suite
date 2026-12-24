@@ -3,15 +3,14 @@
  */
 class Accessibility {
     /**
-     * Verifies that the page breaks no rule of the given impact. Every breach is written to the Cypress log.
+     * Verifies that the page breaks no critical rule. Every breach is written to the Cypress log.
      * @param {object} [options] - How strict the check is.
-     * @param {string[]} [options.impacts] - Impacts that fail the test.
      * @param {string[]} [options.knownRules] - Rule ids the page is known to break, left out of the check.
      */
-    verifyAccessibility({ impacts = ['critical'], knownRules = [] } = {}) {
+    verifyAccessibility({ knownRules = [] } = {}) {
         const rules = Object.fromEntries(knownRules.map((id) => [id, { enabled: false }]));
         cy.injectAxe();
-        cy.checkA11y(null, { includedImpacts: impacts, rules }, (violations) => {
+        cy.checkA11y(null, { includedImpacts: ['critical'], rules }, (violations) => {
             violations.forEach(({ id, help, nodes }) => {
                 Cypress.log({ name: 'a11y', message: `${id}: ${help} (${nodes.length})` });
             });

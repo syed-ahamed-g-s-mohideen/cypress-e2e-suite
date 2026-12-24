@@ -101,6 +101,14 @@ class RecordsPage {
     }
 
     /**
+     * Verifies that a record is listed.
+     * @param {string} email - Its email.
+     */
+    verifyListed(email) {
+        this.table.getRow(email).should('be.visible');
+    }
+
+    /**
      * Verifies that a record is not listed.
      * @param {string} email - Its email.
      */

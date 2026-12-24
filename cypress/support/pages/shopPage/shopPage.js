@@ -61,7 +61,7 @@ class ShopPage {
      * @param {string} category - Category name.
      */
     filterByCategory(category) {
-        cy.contains(`${selectors.filters} label`, category).find('input').check();
+        cy.contains(selectors.categoryLabel, category).find(selectors.categoryCheckbox).check();
     }
 
     /**
@@ -95,6 +95,7 @@ class ShopPage {
      */
     verifyEveryName(text) {
         cy.get(selectors.productName).should(($names) => {
+            expect($names, 'listed products').to.have.length.at.least(1);
             const others = [...$names].map((name) => name.innerText.trim()).filter((name) => !name.toLowerCase().includes(text.toLowerCase()));
             expect(others, `listed products without "${text}" in their name`).to.deep.equal([]);
         });

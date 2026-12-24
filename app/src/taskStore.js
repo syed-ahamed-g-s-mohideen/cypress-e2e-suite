@@ -12,7 +12,8 @@ const FILTERS = {
  */
 function load() {
     try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [];
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(saved) ? saved : [];
     } catch {
         return [];
     }

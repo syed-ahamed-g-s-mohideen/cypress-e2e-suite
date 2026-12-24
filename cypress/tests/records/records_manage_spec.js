@@ -30,7 +30,7 @@ describe('Records', () => {
      * Test Description: Adds a record, changes it, then deletes it, verifying the list after each change.
      */
     it('Adds, edits and deletes a record', TEST_TAG_SMOKE, () => {
-    // --- Step 1: Add ---
+        // --- Step 1: Add ---
         recordsPage.add(record);
         recordsPage.verifyRecord(record);
 
@@ -48,6 +48,7 @@ describe('Records', () => {
      * Test Description: Searches for a new record and verifies that it is the one listed.
      */
     it('Finds a record by its email', TEST_TAG_REGRESSION, () => {
+        recordsPage.verifyListed('alden@example.com');
         recordsPage.add(record);
         recordsPage.search(record.userEmail);
         recordsPage.verifyRecord(record);
@@ -55,14 +56,15 @@ describe('Records', () => {
     });
 
     refusedCases.forEach(({ description, values, refused, isComplete = false }) => {
-    /**
-     * Test Description: Submits a wrong form and verifies that it stays open and marks only the wrong fields.
-     */
+        /**
+         * Test Description: Submits a wrong form and verifies that it stays open and marks only the wrong fields.
+         */
         it(`Refuses a record when ${description}`, TEST_TAG_REGRESSION, () => {
             recordsPage.openForm();
             recordsPage.fillForm(isComplete ? { ...record, ...values } : values);
             recordsPage.submitForm();
             recordsPage.verifyRefusedFields(refused);
+            recordsPage.verifyNotListed(record.userEmail);
         });
     });
 });

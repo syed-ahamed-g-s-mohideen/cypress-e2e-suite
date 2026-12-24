@@ -52,13 +52,14 @@ describe('Shop: contact form', () => {
     });
 
     refusedCases.forEach(({ description, values, errors }) => {
-    /**
-     * Test Description: Submits a message with a mistake and verifies that only the wrong fields show an error.
-     */
+        /**
+         * Test Description: Submits a message with a mistake and verifies that only the wrong fields show an error.
+         */
         it(`Refuses to send when ${description}`, TEST_TAG_REGRESSION, () => {
             contactPage.fill(values);
             contactPage.submit();
             contactPage.verifyErrors(errors);
+            contactPage.verifyNotSent();
         });
     });
 });

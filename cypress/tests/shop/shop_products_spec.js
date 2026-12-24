@@ -8,9 +8,9 @@ describe('Shop: product list', () => {
     ].map((product) => ({ ...product, is_location_offer: false, is_rental: false, co2_rating: 'A', product_image: { file_name: 'pliers01.avif' } }));
 
     context('Real products', () => {
-    /**
-     * Opens the product list before each test.
-     */
+        /**
+         * Opens the product list before each test.
+         */
         beforeEach('Open the shop', () => {
             shopPage.open();
         });
@@ -49,9 +49,9 @@ describe('Shop: product list', () => {
     });
 
     context('Controlled products', () => {
-    /**
-     * Test Description: Makes the shop list one product in stock and one that is not, and verifies which one is marked.
-     */
+        /**
+         * Test Description: Makes the shop list one product in stock and one that is not, and verifies which one is marked.
+         */
         it('Marks a product that is out of stock', TEST_TAG_REGRESSION, () => {
             // --- Step 1: Decide what the shop lists, so the test does not depend on today's stock ---
             shopPage.stubProducts(stubbedProducts);

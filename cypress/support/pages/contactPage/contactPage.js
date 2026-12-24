@@ -57,6 +57,13 @@ class ContactPage {
     }
 
     /**
+     * Verifies that the form asked the site to send nothing.
+     */
+    verifyNotSent() {
+        cy.get('@send.all').should('have.length', 0);
+    }
+
+    /**
      * Verifies the errors shown, and that no other field has one.
      * @param {object<string, string>} errors - Field name to message.
      */

@@ -18,7 +18,7 @@ class CartPage {
      * @param {string} name - Product name.
      */
     remove(name) {
-        cy.contains(`${selectors.cart} tbody tr`, name).find(selectors.remove).click();
+        cy.contains(selectors.lines, name).find(selectors.remove).click();
     }
 
     /**

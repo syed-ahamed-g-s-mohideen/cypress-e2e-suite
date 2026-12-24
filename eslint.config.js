@@ -9,7 +9,7 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 
-/** Hooks and tests, which need a comment as much as a method does. */
+// Hooks and tests need a comment as much as a method does.
 const TEST_BLOCKS = 'ExpressionStatement > CallExpression[callee.name=/^(it|before|beforeEach|after|afterEach)$/]';
 
 export default [

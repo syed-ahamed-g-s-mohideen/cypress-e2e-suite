@@ -8,9 +8,9 @@ describe('Files: sortable table', () => {
     ];
 
     sortCases.forEach(({ column, rising }) => {
-    /**
-     * Test Description: Clicks a header twice and verifies the order rises, then falls.
-     */
+        /**
+         * Test Description: Clicks a header twice and verifies the order rises, then falls.
+         */
         it(`Sorts by ${column} both ways`, TEST_TAG_REGRESSION, () => {
             peoplePage.open();
             peoplePage.table.sortBy(column);
