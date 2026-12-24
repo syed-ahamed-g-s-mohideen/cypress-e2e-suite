@@ -110,7 +110,7 @@ async function runWithReruns() {
 
     console.log(`\nFirst run: ${attempts[0].passed} of ${attempts[0].tests} tests passed`);
     if (flaky.length) console.log(`Passed only on a rerun (flaky): ${flaky.join(', ')}`);
-    if (stillFailing.length) console.log(`Still failing: ${stillFailing.join(', ')}`);
+    attempts.at(-1).failed.forEach(({ spec, error }) => console.log(`Still failing: ${spec}\n    ${error}`));
     if (stillFailing.length) return 1;
     return values.coverage ? checkCoverage() : 0;
 }
