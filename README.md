@@ -1,6 +1,6 @@
 # Cypress end-to-end suite
 
-A small Cypress suite that shows how a large one is organised: page objects, shared components, tags, reruns that report
+A small Cypress suite laid out the way a large one would be: page objects, shared components, tags, reruns that report
 flaky specs, and code coverage. It needs no account and no key.
 
 | Module | Runs against | What it covers |
@@ -46,14 +46,14 @@ cypress/
   scripts/run.js                            runs, reruns failed specs, writes the summary
 ```
 
-- **A spec never calls `cy`.** It calls page objects, so a changed page is fixed in one place. A lint rule enforces it.
-- **A page gets shared actions from components.** `attachComponent` adds a component's methods to a page and refuses two
+- A spec never calls `cy`. It calls page objects, so a changed page is fixed in one place. A lint rule enforces it.
+- A page gets shared actions from components. `attachComponent` adds a component's methods to a page and refuses two
   methods with the same name.
-- **A list of cases is a named constant** looped with `forEach`, as in `shop_contact_spec.js`.
-- **Tests make their own data** (`uniqueName`) and never rely on another test or on today's stock.
-- **What the site returns can be controlled.** `shopPage.stubProducts` decides the product list, and
+- A list of cases is a named constant looped with `forEach`, as in `shop_contact_spec.js`.
+- Tests make their own data (`uniqueName`) and never rely on another test or on today's stock.
+- What the site returns can be controlled. `shopPage.stubProducts` decides the product list, and
   `contactPage.stubSend` keeps test messages from reaching the site.
-- **A rerun never hides a problem.** Only failed specs run again. A spec that passes on the rerun is listed as flaky in
+- Only failed specs run again. A spec that passes on the rerun is listed as flaky in
   `cypress/results/summary.json`, and the first failure's screenshots stay in `cypress/attempts/`.
 
 ## Code coverage
