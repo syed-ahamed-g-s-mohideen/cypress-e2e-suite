@@ -64,7 +64,7 @@ describe('Records', () => {
             recordsPage.fillForm(isComplete ? { ...record, ...values } : values);
             recordsPage.submitForm();
             recordsPage.verifyRefusedFields(refused);
-            recordsPage.verifyNotListed(record.userEmail);
+            recordsPage.verifyNotListed(record.lastName);
         });
     });
 });

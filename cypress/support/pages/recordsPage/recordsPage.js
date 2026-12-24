@@ -110,10 +110,10 @@ class RecordsPage {
 
     /**
      * Verifies that a record is not listed.
-     * @param {string} email - Its email.
+     * @param {string} value - A cell only it has, such as its email.
      */
-    verifyNotListed(email) {
-        this.table.verifyNoRow(email);
+    verifyNotListed(value) {
+        this.table.verifyNoRow(value);
     }
 
     /**
