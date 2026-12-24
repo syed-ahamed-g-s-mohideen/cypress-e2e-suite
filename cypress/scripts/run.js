@@ -62,7 +62,7 @@ async function runOnce(spec) {
         passed: results.totalPassed,
         failed: results.runs.filter((run) => run.stats.failures > 0).map((run) => ({
             spec: run.spec.relative.replaceAll('\\', '/'),
-            error: run.tests.find((test) => test.displayError)?.displayError.split('\n')[0] ?? run.error,
+            error: run.tests.find((test) => test.displayError)?.displayError.split('\n').filter(Boolean).slice(0, 8).join('\n    ') ?? run.error,
         })),
     };
 }
