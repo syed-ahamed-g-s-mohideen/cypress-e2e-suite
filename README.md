@@ -54,7 +54,8 @@ cypress/
 - What the site returns can be controlled. `shopPage.stubProducts` decides the product list, and
   `contactPage.stubSend` keeps test messages from reaching the site.
 - Only failed specs run again. A spec that passes on the rerun is listed as flaky in
-  `cypress/results/summary.json`, and the first failure's screenshots stay in `cypress/attempts/`.
+  `cypress/results/summary.json`, added to `GITHUB_STEP_SUMMARY` with a `::warning::` annotation, and the first
+  failure's screenshots stay in `cypress/attempts/`. Pass `--fail-on-flaky` to fail when any spec is flaky.
 
 ## Code coverage
 
