@@ -12,8 +12,21 @@ describe('Tasks', () => {
     ];
 
     const damagedCases = [
-        { description: 'is not JSON', savedData: '{not json' },
-        { description: 'is not a list', savedData: '{}' },
+        { description: 'is not JSON', savedData: '{not json', expected: [] },
+        { description: 'is not a list', savedData: '{}', expected: [] },
+        { description: 'holds null', savedData: '[null]', expected: [] },
+        { description: 'holds an empty entry', savedData: '[{}]', expected: [] },
+        {
+            description: 'mixes damaged and valid entries',
+            savedData: JSON.stringify([
+                null,
+                {},
+                { id: '1', title: 123, done: false },
+                { id: '2', title: 'Bad done', done: 'no' },
+                { id: '3', title: 'Keep me', priority: 'Low', done: false },
+            ]),
+            expected: ['Keep me'],
+        },
     ];
 
     /**
@@ -94,15 +107,16 @@ describe('Tasks', () => {
         tasksPage.verifyDone(FIRST_TASK, true);
     });
 
-    damagedCases.forEach(({ description, savedData }) => {
+    damagedCases.forEach(({ description, savedData, expected }) => {
         /**
-         * Test Description: Opens the page with damaged saved data and verifies that the list still works.
+         * Test Description: Opens the page with damaged saved data and verifies that only valid entries are kept and the list still works.
          */
-        it(`Starts empty when the saved data ${description}`, TEST_TAG_REGRESSION, () => {
+        it(`Opens cleanly when the saved data ${description}`, TEST_TAG_REGRESSION, () => {
             tasksPage.open({ savedData });
-            tasksPage.verifyNoTasks();
+            if (expected.length) tasksPage.verifyTasks(expected);
+            else tasksPage.verifyNoTasks();
             tasksPage.addTask(FIRST_TASK);
-            tasksPage.verifyTasks([FIRST_TASK]);
+            tasksPage.verifyTasks([...expected, FIRST_TASK]);
         });
     });
 

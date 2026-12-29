@@ -7,13 +7,25 @@ const FILTERS = {
 };
 
 /**
- * Reads the saved tasks. Damaged data counts as no tasks, so the page always opens.
+ * Checks whether a saved entry has the shape of a task.
+ * @param {unknown} entry - Entry read from storage.
+ * @returns {boolean} True when it has an id, a text title and a true or false done.
+ */
+function isTask(entry) {
+    return Boolean(entry)
+        && typeof entry.id === 'string'
+        && typeof entry.title === 'string'
+        && typeof entry.done === 'boolean';
+}
+
+/**
+ * Reads the saved tasks. Damaged entries are dropped, so the page always opens.
  * @returns {object[]} The saved tasks.
  */
 function load() {
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        return Array.isArray(saved) ? saved : [];
+        return Array.isArray(saved) ? saved.filter(isTask) : [];
     } catch {
         return [];
     }
