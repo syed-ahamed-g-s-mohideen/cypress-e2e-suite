@@ -59,6 +59,14 @@ class TasksPage {
     }
 
     /**
+     * Ticks or unticks a task with the keyboard.
+     * @param {string} title - Task title.
+     */
+    toggleTaskWithKeyboard(title) {
+        this.getRow(title).find(selectors.rowCheckbox).focus().type(' ');
+    }
+
+    /**
      * Deletes a task.
      * @param {string} title - Task title.
      */
@@ -107,6 +115,14 @@ class TasksPage {
      */
     verifyDone(title, isDone) {
         this.getRow(title).find(selectors.rowCheckbox).should(isDone ? 'be.checked' : 'not.be.checked');
+    }
+
+    /**
+     * Verifies that a task's checkbox has keyboard focus.
+     * @param {string} title - Task title.
+     */
+    verifyCheckboxFocused(title) {
+        this.getRow(title).find(selectors.rowCheckbox).should('be.focused');
     }
 
     /**
