@@ -84,12 +84,18 @@ class TasksPage {
     }
 
     /**
-     * Verifies the tasks listed, in order, and that no other task is listed.
+     * Verifies the tasks listed, in order, and that no other task or extra text is listed.
      * @param {string[]} titles - Expected titles.
      */
     verifyTasks(titles) {
         cy.get(selectors.row).should('have.length', titles.length);
-        titles.forEach((title, index) => cy.get(selectors.row).eq(index).should('contain.text', title));
+        titles.forEach((title, index) => {
+            cy.get(selectors.row).eq(index).should(($row) => {
+                const priority = $row.find(selectors.rowPriority).text();
+                const action = $row.find(selectors.rowDelete).text();
+                expect($row.text().trim()).to.equal(`${title}${priority}${action}`);
+            });
+        });
     }
 
     /**
