@@ -49,6 +49,22 @@ describe('Tasks', () => {
     });
 
     /**
+     * Test Description: Ticks a task with the keyboard and deletes a task, verifying that focus stays on the list.
+     */
+    it('Keeps keyboard focus on the list after toggling or deleting', TEST_TAG_REGRESSION, () => {
+        tasksPage.addTask(FIRST_TASK);
+        tasksPage.addTask(SECOND_TASK);
+
+        tasksPage.toggleTaskWithKeyboard(FIRST_TASK);
+        tasksPage.verifyDone(FIRST_TASK, true);
+        tasksPage.verifyCheckboxFocused(FIRST_TASK);
+
+        tasksPage.deleteTask(FIRST_TASK);
+        tasksPage.verifyTasks([SECOND_TASK]);
+        tasksPage.verifyCheckboxFocused(SECOND_TASK);
+    });
+
+    /**
      * Test Description: Filters the list by open and done tasks and verifies which task each filter shows.
      */
     it('Filters open and done tasks', TEST_TAG_REGRESSION, () => {

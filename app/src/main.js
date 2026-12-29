@@ -13,12 +13,14 @@ let filter = 'all';
 /**
  * Makes a change and draws the page again.
  * @param {() => void} change - The change to make.
+ * @param {string} [focusId] - Id of the task whose checkbox should keep keyboard focus.
  */
-function update(change) {
+function update(change, focusId) {
     change();
     list.replaceChildren(...getTasks(filter).map(createRow));
     filterButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
     count.textContent = `${getTasks('open').length} of ${getTasks('all').length} open`;
+    if (focusId) list.querySelector(`[data-id="${focusId}"] input`)?.focus();
 }
 
 /**
@@ -29,12 +31,13 @@ function update(change) {
 function createRow(task) {
     const row = document.createElement('li');
     row.dataset.test = 'task-row';
+    row.dataset.id = task.id;
     row.classList.toggle('done', task.done);
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = task.done;
-    checkbox.addEventListener('change', () => update(() => toggleTask(task.id)));
+    checkbox.addEventListener('change', () => update(() => toggleTask(task.id), task.id));
 
     const label = document.createElement('label');
     label.append(checkbox, ` ${task.title}`);
@@ -46,7 +49,12 @@ function createRow(task) {
     const button = document.createElement('button');
     button.textContent = 'Delete';
     button.setAttribute('aria-label', `Delete ${task.title}`);
-    button.addEventListener('click', () => update(() => deleteTask(task.id)));
+    button.addEventListener('click', () => {
+        const rows = getTasks(filter);
+        const index = rows.findIndex((item) => item.id === task.id);
+        const nextId = (rows[index + 1] ?? rows[index - 1])?.id;
+        update(() => deleteTask(task.id), nextId);
+    });
 
     row.append(label, priority, button);
     return row;
