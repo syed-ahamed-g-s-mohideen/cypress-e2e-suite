@@ -9,7 +9,7 @@ It needs no account and no key.
 | `shop` | [Toolshop](https://practicesoftwaretesting.com) | search, sort, filter, stock, cart, contact form |
 | `records` | [DemoQA](https://demoqa.com/webtables) | add, edit, delete and search records, refused forms |
 | `files` | [The Internet](https://the-internet.herokuapp.com) | upload, download, sortable table |
-| `accessibility` | all of them | critical axe rules |
+| `accessibility` | all of them | critical and serious axe rules |
 
 ## Run it
 
@@ -79,4 +79,5 @@ commit, so their tests run weekly or by hand. The shop blocks GitHub's servers (
 - The public sites belong to others. When one is down or changes, its tests fail.
 - The upload test leaves one small text file on The Internet, where everyone can see it.
 - Sign-in and payment are left out on purpose.
-- The Records page breaks three accessibility rules. They are listed in `accessibility_spec.js` and skipped there.
+- The public sites break a few known accessibility rules. They are listed by rule in `accessibility_spec.js` and
+  skipped there; the task list has no exceptions.
