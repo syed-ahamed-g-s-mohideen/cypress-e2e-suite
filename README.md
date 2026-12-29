@@ -70,14 +70,15 @@ comment that matches its parameters.
 
 ## Continuous integration
 
-GitHub Actions runs lint and coverage on every push. The public sites can be slow or down, which says nothing about a
-commit, so their tests run weekly or by hand. The shop blocks GitHub's servers (403), so the `shop` and
-`accessibility` specs run only from a developer machine.
+GitHub Actions runs lint, `accessibility_tasks_spec.js` and task-list coverage on every push. The public sites can be slow
+or down, which says nothing about a commit, so `files`, `records`, `accessibility_files_spec.js` and
+`accessibility_records_spec.js` run weekly or by hand. The shop blocks GitHub's servers (403), so the `shop` specs and
+`accessibility_shop_spec.js` run only from a developer machine (last passed locally on 2026-12-29).
 
 ## Limits
 
 - The public sites belong to others. When one is down or changes, its tests fail.
 - The upload test leaves one small text file on The Internet, where everyone can see it.
 - Sign-in and payment are left out on purpose.
-- The public sites break a few known accessibility rules. They are listed by rule in `accessibility_spec.js` and
-  skipped there; the task list has no exceptions.
+- The public sites break a few known accessibility rules. They are listed by rule in `accessibility_<site>_spec.js`
+  and skipped there; the task list has no exceptions.

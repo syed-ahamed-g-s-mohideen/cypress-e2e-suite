@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run cy:run -- --spec "cypress/tests/accessibility/accessibility_tasks_spec.js"
       - run: npm run cy:coverage
       - uses: actions/upload-artifact@v7
         if: always()
@@ -46,8 +47,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The shop answers GitHub's servers with 403, so its pages are tested only from a developer machine.
-      - run: npm run cy:run -- --spec "cypress/tests/files/*_spec.js,cypress/tests/records/*_spec.js"
+      # The shop answers GitHub's servers with 403, so its specs run only from a developer machine.
+      - run: npm run cy:run -- --spec "cypress/tests/files/*_spec.js,cypress/tests/records/*_spec.js,cypress/tests/accessibility/accessibility_files_spec.js,cypress/tests/accessibility/accessibility_records_spec.js"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
