@@ -1,5 +1,7 @@
 # Cypress end-to-end suite
 
+[![Tests](https://github.com/syed-ahamed-g-s-mohideen/cypress-e2e-suite/actions/workflows/tests.yml/badge.svg)](https://github.com/syed-ahamed-g-s-mohideen/cypress-e2e-suite/actions/workflows/tests.yml)
+
 A small Cypress suite with page objects, shared components, tags, code coverage and reruns that report flaky specs.
 It needs no account and no key.
 
