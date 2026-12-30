@@ -43,10 +43,13 @@ function keepEvidence(attempt) {
  * @returns {string} Spec paths separated by commas.
  */
 function specsWithTag(tags) {
-    const names = tags.split(' ').map((tag) => `TEST_TAG_${tag.replace('@', '').toUpperCase()}`);
+    const requested = tags.trim().split(/\s+/).filter(Boolean);
+    const constants = new Set(requested.map((tag) => `TEST_TAG_${tag.replace(/^@/, '').toUpperCase()}`));
+    const literals = requested.flatMap((tag) => [`'${tag}'`, `"${tag}"`]);
     return globSync(SPEC_PATTERN).filter((file) => {
         const source = readFileSync(file, 'utf8');
-        return names.some((name) => source.includes(`, ${name}, () =>`));
+        const matchesConstant = (source.match(/\bTEST_TAG_[A-Z0-9_]+\b/g) ?? []).some((token) => constants.has(token));
+        return matchesConstant || literals.some((literal) => source.includes(literal));
     }).join(',');
 }
 
