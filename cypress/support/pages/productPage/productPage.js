@@ -1,7 +1,7 @@
 import toaster from '@components/toaster/toaster';
 import { attachComponent } from '@utils/attachComponent';
 import { toAmount } from '@utils/data';
-import { requireExpectations, requireKeys } from '@utils/options';
+import { applyOptions, requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
 
@@ -27,10 +27,10 @@ class ProductPage {
      */
     configureProduct(config) {
         requireKeys(config, ['quantity', 'decreaseBy', 'addToCart']);
-        const { quantity, decreaseBy, addToCart } = config;
+        const { quantity = [], decreaseBy = 0, addToCart } = config;
 
-        if (quantity !== undefined) [quantity].flat().forEach((wanted) => this.#configureQuantity(wanted));
-        if (decreaseBy !== undefined) Cypress._.times(decreaseBy, () => cy.get(selectors.decrease).click());
+        [quantity].flat().forEach((wanted) => this.#configureQuantity(wanted));
+        Cypress._.times(decreaseBy, () => cy.get(selectors.decrease).click());
         if (addToCart) {
             cy.get(selectors.addToCart).click();
             this.verifyMessage('Product added to shopping cart.');
@@ -48,13 +48,31 @@ class ProductPage {
      */
     checkProduct(expected) {
         requireExpectations(expected, ['name', 'quantity', 'price']);
-        const { name, quantity, price } = expected;
+        applyOptions(this, expected, { name: this.#checkName, quantity: this.#checkQuantity, price: this.#checkPrice });
+    }
 
-        if (name !== undefined) cy.get(selectors.name).should('contain.text', name);
-        if (quantity !== undefined) cy.get(selectors.quantity).should('have.value', String(quantity));
-        if (price !== undefined) {
-            cy.get(selectors.price).should(($price) => expect(toAmount($price.text())).to.equal(price));
-        }
+    /**
+     * Verifies the name.
+     * @param {string} name - Product name.
+     */
+    #checkName(name) {
+        cy.get(selectors.name).should('contain.text', name);
+    }
+
+    /**
+     * Verifies the quantity box.
+     * @param {number} quantity - Pieces.
+     */
+    #checkQuantity(quantity) {
+        cy.get(selectors.quantity).should('have.value', String(quantity));
+    }
+
+    /**
+     * Verifies the unit price.
+     * @param {number} price - Amount.
+     */
+    #checkPrice(price) {
+        cy.get(selectors.price).should(($price) => expect(toAmount($price.text())).to.equal(price));
     }
 
     /**
