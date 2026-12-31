@@ -12,7 +12,8 @@ import { SITES } from '../support/common/sites.js';
 const ATTEMPTS_DIR = 'cypress/attempts';
 const OUTPUT_DIRS = [ATTEMPTS_DIR, 'cypress/results', 'cypress/screenshots', '.nyc_output', 'coverage'];
 const SPEC_PATTERN = 'cypress/tests/**/*_spec.js';
-const COVERAGE_SPECS = 'cypress/tests/tasks/*_spec.js';
+// Every spec of the app in this repository. One start keeps the reports of all of them.
+const COVERAGE_SPECS = 'cypress/tests/tasks/*_spec.js,cypress/tests/accessibility/accessibility_tasks_spec.js';
 
 const { values } = parseArgs({
     options: {

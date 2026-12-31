@@ -78,6 +78,23 @@ describe('Tasks', () => {
     });
 
     /**
+     * Test Description: Ticks a task that then leaves the filtered list, and deletes the last one. The focus stays on the page.
+     */
+    it('Moves keyboard focus on when a task leaves the list', TEST_TAG_REGRESSION, () => {
+        tasksPage.addTask(FIRST_TASK);
+        tasksPage.addTask(SECOND_TASK);
+        tasksPage.filterBy('open');
+
+        tasksPage.toggleTaskWithKeyboard(FIRST_TASK);
+        tasksPage.verifyTasks([SECOND_TASK]);
+        tasksPage.verifyCheckboxFocused(SECOND_TASK);
+
+        tasksPage.deleteTask(SECOND_TASK);
+        tasksPage.verifyNoTasks();
+        tasksPage.verifyTitleFocused();
+    });
+
+    /**
      * Test Description: Filters the list by open and done tasks and verifies which task each filter shows.
      */
     it('Filters open and done tasks', TEST_TAG_REGRESSION, () => {

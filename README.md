@@ -72,7 +72,7 @@ comment that matches its parameters.
 
 ## Continuous integration
 
-GitHub Actions runs lint, `accessibility_tasks_spec.js` and task-list coverage on every push. The public sites can be slow
+GitHub Actions runs lint and every spec of the task list, with coverage, on every push. The public sites can be slow
 or down, which says nothing about a commit, so `files`, `records`, `accessibility_files_spec.js` and
 `accessibility_records_spec.js` run weekly or by hand. The shop blocks GitHub's servers (403), so the `shop` specs and
 `accessibility_shop_spec.js` run only from a developer machine (last passed locally on 2026-12-29).
