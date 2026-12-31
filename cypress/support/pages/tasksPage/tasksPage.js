@@ -132,6 +132,13 @@ class TasksPage {
     }
 
     /**
+     * Verifies that the title of a new task has keyboard focus.
+     */
+    verifyTitleFocused() {
+        cy.get(selectors.title).should('be.focused');
+    }
+
+    /**
      * Verifies the count under the list.
      * @param {number} open - Open tasks.
      * @param {number} total - All tasks.
