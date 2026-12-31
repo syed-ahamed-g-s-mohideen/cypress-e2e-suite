@@ -7,60 +7,76 @@ describe('Shop: product list', () => {
         { id: 'two', name: 'Sample Two', price: 20, in_stock: false },
     ].map((product) => ({ ...product, is_location_offer: false, is_rental: false, co2_rating: 'A', product_image: { file_name: 'pliers01.avif' } }));
 
+    const sortCases = [
+        { description: 'price, lowest first', option: 'Price (Low - High)' },
+        { description: 'price, highest first', option: 'Price (High - Low)' },
+        { description: 'name, A to Z', option: 'Name (A - Z)' },
+        { description: 'name, Z to A', option: 'Name (Z - A)' },
+    ];
+
     context('Real products', () => {
         /**
-         * Opens the product list before each test.
+         * Opens the product list.
          */
         beforeEach('Open the shop', () => {
             shopPage.open();
         });
 
         /**
-         * Test Description: Searches by a word and verifies that only products with that word are listed.
+         * Test Description: results all match the word.
          */
         it('Lists only products that match a search', TEST_TAG_SMOKE, () => {
-            shopPage.search('hammer');
-            shopPage.verifyEveryName('hammer');
+            shopPage.configureProductList({ search: 'hammer' });
+            shopPage.checkProductList({ everyNameContains: 'hammer' });
         });
 
         /**
-         * Test Description: Searches for a word no product has and verifies the message.
+         * Test Description: the no-results message.
          */
         it('Says so when a search finds nothing', TEST_TAG_REGRESSION, () => {
-            shopPage.search('no-such-product');
-            shopPage.verifyNoResults();
+            shopPage.configureProductList({ search: 'no-such-product' });
+            shopPage.checkProductList({ hasNoResults: true });
+        });
+
+        sortCases.forEach(({ description, option }) => {
+            /**
+             * Test Description: order across neighbouring products.
+             */
+            it(`Sorts by ${description}`, TEST_TAG_REGRESSION, () => {
+                shopPage.configureProductList({ sortBy: option });
+                shopPage.checkProductList({ sortedBy: option });
+            });
         });
 
         /**
-         * Test Description: Sorts by price and verifies that prices rise from first to last.
-         */
-        it('Sorts by price, lowest first', TEST_TAG_REGRESSION, () => {
-            shopPage.sortBy('Price (Low - High)');
-            shopPage.verifyPricesRise();
-        });
-
-        /**
-         * Test Description: Ticks one category and verifies that only its products stay.
+         * Test Description: only the ticked category stays.
          */
         it('Filters by category', TEST_TAG_REGRESSION, () => {
-            shopPage.filterByCategory('Screwdriver');
-            shopPage.verifyEveryName('screwdriver');
+            shopPage.configureProductList({ categories: { Screwdriver: true } });
+            shopPage.checkProductList({ everyNameContains: 'screwdriver' });
+        });
+
+        /**
+         * Test Description: filter and sort together.
+         */
+        it('Sorts inside a category', TEST_TAG_REGRESSION, () => {
+            shopPage.configureProductList({ categories: { Screwdriver: true }, sortBy: 'Price (High - Low)' });
+            shopPage.checkProductList({ everyNameContains: 'screwdriver', sortedBy: 'Price (High - Low)' });
         });
     });
 
     context('Controlled products', () => {
         /**
-         * Test Description: Makes the shop list one product in stock and one that is not, and verifies which one is marked.
+         * Test Description: only the unavailable product is marked.
          */
         it('Marks a product that is out of stock', TEST_TAG_REGRESSION, () => {
-            // --- Step 1: Decide what the shop lists, so the test does not depend on today's stock ---
-            shopPage.stubProducts(stubbedProducts);
-            shopPage.open();
-            shopPage.verifyNames(['Sample One', 'Sample Two']);
+            // Stubbed so today's stock does not matter.
+            shopPage.open({ products: stubbedProducts });
 
-            // --- Step 2: Verify the marks ---
-            shopPage.verifyOutOfStock('Sample One', false);
-            shopPage.verifyOutOfStock('Sample Two', true);
+            shopPage.checkProductList({
+                names: ['Sample One', 'Sample Two'],
+                outOfStock: { 'Sample One': false, 'Sample Two': true },
+            });
         });
     });
 });

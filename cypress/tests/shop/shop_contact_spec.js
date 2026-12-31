@@ -3,25 +3,23 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 
 describe('Shop: contact form', () => {
     const message = {
-        'first-name': 'Sample',
-        'last-name': 'Person',
+        firstName: 'Sample',
+        lastName: 'Person',
         email: 'sample.person@example.com',
         subject: 'Warranty',
         message: 'This is a sample message, long enough for the form to accept it.',
     };
 
+    const REQUIRED = {
+        firstName: 'First name is required',
+        lastName: 'Last name is required',
+        email: 'Email is required',
+        subject: 'Subject is required',
+        message: 'Message is required',
+    };
+
     const refusedCases = [
-        {
-            description: 'every field is empty',
-            values: {},
-            errors: {
-                'first-name': 'First name is required',
-                'last-name': 'Last name is required',
-                email: 'Email is required',
-                subject: 'Subject is required',
-                message: 'Message is required',
-            },
-        },
+        { description: 'every field is empty', values: {}, errors: REQUIRED },
         {
             description: 'the email is not an email',
             values: { ...message, email: 'not-an-email' },
@@ -32,34 +30,52 @@ describe('Shop: contact form', () => {
             values: { ...message, message: 'Too short' },
             errors: { message: 'Message must be minimal 50 characters' },
         },
+        {
+            description: 'the message is one character short',
+            values: { ...message, message: 'a'.repeat(49) },
+            errors: { message: 'Message must be minimal 50 characters' },
+        },
+        {
+            description: 'only the first name is missing',
+            values: { ...message, firstName: '' },
+            errors: { firstName: REQUIRED.firstName },
+        },
     ];
 
     /**
-     * Keeps messages from reaching the site and opens the form before each test.
+     * Opens the form with sending stubbed.
      */
     beforeEach('Open the form', () => {
-        contactPage.stubSend();
-        contactPage.open();
+        contactPage.open({ stubSend: true });
     });
 
     /**
-     * Test Description: Sends a complete message and verifies what the form sent and the confirmation.
+     * Test Description: request values and confirmation.
      */
     it('Sends a complete message', TEST_TAG_SMOKE, () => {
-        contactPage.fill(message);
-        contactPage.submit();
-        contactPage.verifySent({ email: message.email, message: message.message });
+        contactPage.configureContactForm({ ...message, submit: true });
+        contactPage.checkContactForm({
+            sent: { name: 'Sample Person', email: message.email, subject: 'warranty', message: message.message },
+        });
+    });
+
+    /**
+     * Test Description: the shortest accepted message.
+     */
+    it('Sends a message of exactly 50 characters', TEST_TAG_REGRESSION, () => {
+        const shortest = 'a'.repeat(50);
+
+        contactPage.configureContactForm({ ...message, message: shortest, submit: true });
+        contactPage.checkContactForm({ sent: { message: shortest } });
     });
 
     refusedCases.forEach(({ description, values, errors }) => {
         /**
-         * Test Description: Submits a message with a mistake and verifies that only the wrong fields show an error.
+         * Test Description: only the wrong fields show errors.
          */
         it(`Refuses to send when ${description}`, TEST_TAG_REGRESSION, () => {
-            contactPage.fill(values);
-            contactPage.submit();
-            contactPage.verifyErrors(errors);
-            contactPage.verifyNotSent();
+            contactPage.configureContactForm({ ...values, submit: true });
+            contactPage.checkContactForm({ errors, sent: false });
         });
     });
 });

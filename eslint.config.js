@@ -9,8 +9,19 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 
-// Hooks and tests need a comment as much as a method does.
+// Hooks and tests need JSDoc too.
 const TEST_BLOCKS = 'ExpressionStatement > CallExpression[callee.name=/^(it|before|beforeEach|after|afterEach)$/]';
+// Required on every function and class.
+const REQUIRED_JSDOC = {
+    ArrowFunctionExpression: true,
+    ClassDeclaration: true,
+    ClassExpression: true,
+    FunctionDeclaration: true,
+    FunctionExpression: true,
+    MethodDefinition: true,
+};
+// Includes parameterless constructors.
+const JSDOC_OPTIONS = { require: REQUIRED_JSDOC, checkConstructors: true, exemptEmptyConstructors: false };
 
 export default [
     { ignores: ['.nyc_output/', 'coverage/', 'report/', 'cypress/{attempts,downloads,results}/'] },
@@ -53,16 +64,24 @@ export default [
             'unused-imports/no-unused-imports': 'error',
 
             'jsdoc/no-undefined-types': ['error', { definedTypes: ['Cypress', 'JQuery'] }],
+            // No single-line blocks.
+            'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
             'jsdoc/require-description': 'error',
-            'jsdoc/require-jsdoc': ['error', { require: { ClassDeclaration: true, FunctionDeclaration: true, MethodDefinition: true }, checkConstructors: false }],
+            'jsdoc/require-jsdoc': ['error', JSDOC_OPTIONS],
+            'jsdoc/require-param': ['error', { checkDestructured: true, checkDestructuredRoots: true }],
+            'jsdoc/require-param-description': 'error',
+            'jsdoc/require-returns': 'error',
+            'jsdoc/require-returns-description': 'error',
+            'jsdoc/check-param-names': ['error', { checkDestructured: true }],
             'jsdoc/tag-lines': ['error', 'never', { startLines: 0 }],
         },
     },
     {
-        // A spec reads as steps. Browser commands belong to page objects and components.
+        // Specs use page objects, never `cy`.
         files: ['cypress/tests/**/*.js'],
         rules: {
-            'jsdoc/require-jsdoc': ['error', { contexts: [TEST_BLOCKS] }],
+            // Rule options replace, so repeat them.
+            'jsdoc/require-jsdoc': ['error', { ...JSDOC_OPTIONS, contexts: [TEST_BLOCKS] }],
             'no-restricted-globals': ['error', { name: 'cy', message: 'Call a page object or component instead.' }],
         },
     },

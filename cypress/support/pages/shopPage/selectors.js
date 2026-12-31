@@ -6,6 +6,7 @@ const selectors = {
         noResults: '[data-test=no-results]', // Shown when nothing matches
     },
     sort: '[data-test=sort]', // Order of the list
+    pickedSort: '[data-test=sort] option:selected', // The picked order
     categoryLabel: '[data-test=filters] label', // Category filters, by their text
     categoryCheckbox: 'input', // Box inside a category label
     card: 'a.card[data-test^=product-]', // One product in the list

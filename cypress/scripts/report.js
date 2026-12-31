@@ -1,22 +1,22 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-// Turns the results of a run with coverage into a page: `node cypress/scripts/report.js <folder>`.
+// Usage: `node cypress/scripts/report.js <folder>`.
 const target = process.argv[2] ?? 'report';
 const { attempts, flaky, stillFailing } = JSON.parse(readFileSync('cypress/results/summary.json', 'utf8'));
 const { total } = JSON.parse(readFileSync('coverage/coverage-summary.json', 'utf8'));
 const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
 
 /**
- * Makes a text safe to put in a page.
+ * Escapes HTML.
  * @param {string} text - Any text.
- * @returns {string} The text with its special characters replaced.
+ * @returns {string} Escaped text.
  */
 const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 
 /**
- * Names the result of a spec over all attempts.
- * @param {string} spec - Its path.
- * @returns {string} What a reader should see beside it.
+ * Names a spec's final result.
+ * @param {string} spec - Spec path.
+ * @returns {string} Result label.
  */
 function resultOf(spec) {
     if (stillFailing.includes(spec)) return 'failed';

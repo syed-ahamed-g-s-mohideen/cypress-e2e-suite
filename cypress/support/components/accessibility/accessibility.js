@@ -1,11 +1,11 @@
 /**
- * Accessibility checks shared by every page.
+ * Accessibility check shared by pages.
  */
 class Accessibility {
     /**
-     * Verifies that the page breaks no critical or serious rule. Every breach is written to the Cypress log.
-     * @param {object} [options] - How strict the check is.
-     * @param {string[]} [options.knownRules] - Rule ids the page is known to break, left out of the check.
+     * Fails on critical or serious violations and logs all.
+     * @param {object} [options] - Strictness.
+     * @param {string[]} [options.knownRules] - Rule ids to skip.
      */
     verifyAccessibility({ knownRules = [] } = {}) {
         const rules = Object.fromEntries(knownRules.map((id) => [id, { enabled: false }]));

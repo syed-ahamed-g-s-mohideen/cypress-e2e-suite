@@ -1,12 +1,12 @@
 import selectors from './selectors';
 
 /**
- * The short message a page shows after an action.
+ * Message shown after an action.
  */
 class Toaster {
     /**
-     * Verifies the message on screen.
-     * @param {string} message - The text it must contain.
+     * Verifies the message.
+     * @param {string} message - Expected text.
      */
     verifyMessage(message) {
         cy.contains(selectors.message, message).should('be.visible');

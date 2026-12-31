@@ -1,9 +1,9 @@
 let counter = 0;
 
 /**
- * Builds a value no earlier run or test used, so tests never depend on each other's data.
- * @param {string} prefix - What the value is for, e.g. 'note'.
- * @returns {string} The prefix, a time stamp and a counter.
+ * Builds a unique value.
+ * @param {string} prefix - E.g. 'note'.
+ * @returns {string} Prefix, time stamp and counter.
  */
 export function uniqueName(prefix) {
     counter += 1;
@@ -11,10 +11,30 @@ export function uniqueName(prefix) {
 }
 
 /**
- * Reads a price such as '$1,014.15' as a number.
- * @param {string} text - The price as shown.
- * @returns {number} The amount.
+ * Parses a price like '$1,014.15'.
+ * @param {string} text - Price text.
+ * @returns {number} Number.
  */
 export function toAmount(text) {
     return Number(text.replace(/[^0-9.]/g, ''));
+}
+
+/**
+ * Compares names alphabetically.
+ * @param {string} first - Name.
+ * @param {string} second - Name.
+ * @returns {number} Sort order.
+ */
+export function byName(first, second) {
+    return first.localeCompare(second);
+}
+
+/**
+ * Compares prices ascending.
+ * @param {string} first - Price text.
+ * @param {string} second - Price text.
+ * @returns {number} Sort order.
+ */
+export function byPrice(first, second) {
+    return toAmount(first) - toAmount(second);
 }

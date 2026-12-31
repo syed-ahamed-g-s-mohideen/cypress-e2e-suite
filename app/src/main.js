@@ -1,6 +1,11 @@
 import { addTask, deleteTask, getTasks, toggleTask } from './taskStore.js';
 import { getTitleError } from './validation.js';
 
+/**
+ * Finds one element.
+ * @param {string} name - data-test value.
+ * @returns {Element|null} The element.
+ */
 const find = (name) => document.querySelector(`[data-test=${name}]`);
 const form = find('task-form');
 const error = find('task-error');
@@ -11,10 +16,9 @@ const filterButtons = [...document.querySelectorAll('[data-filter]')];
 let filter = 'all';
 
 /**
- * Makes a change and draws the page again.
+ * Applies a change and redraws.
  * @param {() => void} change - The change to make.
- * @param {string[]} [focusIds] - Ids of the tasks whose checkbox should have the focus. The first one that is still
- * listed gets it, or the title of a new task when none is.
+ * @param {string[]} [focusIds] - Tasks to focus, first listed one wins; else the title box.
  */
 function update(change, focusIds) {
     change();
@@ -27,9 +31,9 @@ function update(change, focusIds) {
 }
 
 /**
- * Finds the task to go to when another one leaves the list.
- * @param {string} id - Id of the task that may leave.
- * @returns {string|undefined} Id of the task after it, or before it when it is the last one.
+ * Finds the neighbour of a task that may leave.
+ * @param {string} id - Task id.
+ * @returns {string|undefined} Id of the next task, else the previous.
  */
 function getNeighbourId(id) {
     const rows = getTasks(filter);

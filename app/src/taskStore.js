@@ -1,15 +1,30 @@
 const STORAGE_KEY = 'tasks';
 
+// Which tasks each filter lets through.
 const FILTERS = {
+    /**
+     * Lets every task through.
+     * @returns {boolean} True.
+     */
     all: () => true,
+    /**
+     * Lets the tasks through that are still to do.
+     * @param {{done: boolean}} task - A task.
+     * @returns {boolean} True when it is not done.
+     */
     open: (task) => !task.done,
+    /**
+     * Lets the finished tasks through.
+     * @param {{done: boolean}} task - A task.
+     * @returns {boolean} True when it is done.
+     */
     done: (task) => task.done,
 };
 
 /**
- * Checks whether a saved entry has the shape of a task.
- * @param {unknown} entry - Entry read from storage.
- * @returns {boolean} True when it has an id, a text title and a true or false done.
+ * Checks the shape of a saved entry.
+ * @param {unknown} entry - Stored value.
+ * @returns {boolean} True when it is a task.
  */
 function isTask(entry) {
     return Boolean(entry)
@@ -19,8 +34,8 @@ function isTask(entry) {
 }
 
 /**
- * Reads the saved tasks. Damaged entries are dropped, so the page always opens.
- * @returns {object[]} The saved tasks.
+ * Reads saved tasks, dropping damaged ones.
+ * @returns {object[]} Saved tasks.
  */
 function load() {
     try {
@@ -43,9 +58,9 @@ function save(next) {
 }
 
 /**
- * Returns the tasks a filter lets through.
+ * Returns the tasks a filter shows.
  * @param {string} filter - 'all', 'open' or 'done'.
- * @returns {object[]} The matching tasks, oldest first.
+ * @returns {object[]} Tasks, oldest first.
  */
 export function getTasks(filter) {
     return tasks.filter(FILTERS[filter]);
