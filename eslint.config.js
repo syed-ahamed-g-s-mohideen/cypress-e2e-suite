@@ -13,7 +13,7 @@ import globals from 'globals';
 const TEST_BLOCKS = 'ExpressionStatement > CallExpression[callee.name=/^(it|before|beforeEach|after|afterEach)$/]';
 
 export default [
-    { ignores: ['.nyc_output/', 'coverage/', 'cypress/{attempts,downloads,results}/'] },
+    { ignores: ['.nyc_output/', 'coverage/', 'report/', 'cypress/{attempts,downloads,results}/'] },
     js.configs.recommended,
     sonarjs.configs.recommended,
     jsdoc.configs['flat/recommended-error'],

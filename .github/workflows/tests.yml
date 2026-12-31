@@ -37,6 +37,27 @@ jobs:
             coverage/
             cypress/attempts/
             cypress/results/
+      - run: node cypress/scripts/report.js report
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: report
+
+  # Runs once GitHub Pages is on for this repository (Settings, Pages, Source: GitHub Actions).
+  publish-report:
+    name: Publish the report
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.has_pages
+    needs: local-app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
   # The public sites can be down or slow, which says nothing about a commit, so they run weekly or by hand.
   public-sites:

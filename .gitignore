@@ -4,6 +4,7 @@ node_modules/
 # Written by every run
 .nyc_output/
 coverage/
+report/
 cypress/attempts/
 cypress/downloads/
 cypress/results/

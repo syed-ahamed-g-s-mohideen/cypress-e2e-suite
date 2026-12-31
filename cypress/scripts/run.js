@@ -57,7 +57,7 @@ function specsWithTag(tags) {
 /**
  * Runs Cypress once.
  * @param {string} [spec] - Specs to run, separated by commas. Every spec when left out.
- * @returns {Promise<{tests: number, passed: number, specs: string[], failed: Array<{spec: string, error: string}>}>} How many tests ran and passed, the specs run, and the specs that failed.
+ * @returns {Promise<{tests: number, passed: number, specs: string[], cases: Array<{spec: string, title: string, state: string, ms: number}>, failed: Array<{spec: string, error: string}>}>} How many tests ran and passed, the specs run, each test, and the specs that failed.
  */
 async function runOnce(spec) {
     const results = await cypress.run({ browser: 'chrome', spec, expose: values.tag ? { grepTags: values.tag } : {} });
@@ -66,6 +66,12 @@ async function runOnce(spec) {
         tests: results.totalTests,
         passed: results.totalPassed,
         specs: results.runs.map((run) => run.spec.relative.replaceAll('\\', '/')),
+        cases: results.runs.flatMap((run) => run.tests.map(({ title, state, duration }) => ({
+            spec: run.spec.relative.replaceAll('\\', '/'),
+            title: title.join(', '),
+            state,
+            ms: duration,
+        }))),
         failed: results.runs.filter((run) => run.stats.failures > 0).map((run) => ({
             spec: run.spec.relative.replaceAll('\\', '/'),
             error: run.tests.find((test) => test.displayError)?.displayError.split('\n').filter(Boolean).slice(0, 8).join('\n    ') ?? run.error,
