@@ -77,6 +77,9 @@ or down, which says nothing about a commit, so `files`, `records`, `accessibilit
 `accessibility_records_spec.js` run weekly or by hand. The shop blocks GitHub's servers (403), so the `shop` specs and
 `accessibility_shop_spec.js` run only from a developer machine (last passed locally on 2026-12-29).
 
+`cypress/scripts/report.js` turns the run on `main` into a page with every test and the coverage. It is published once
+GitHub Pages is switched on for the repository.
+
 ## Limits
 
 - The public sites belong to others. When one is down or changes, its tests fail.
