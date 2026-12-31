@@ -71,8 +71,7 @@ describe('Shop: product list', () => {
          */
         it('Marks a product that is out of stock', TEST_TAG_REGRESSION, () => {
             // --- Step 1: Decide what the shop lists, so the test does not depend on today's stock ---
-            shopPage.stubProducts(stubbedProducts);
-            shopPage.open();
+            shopPage.open({ products: stubbedProducts });
 
             // --- Step 2: Verify the list and the marks ---
             shopPage.checkProductList({

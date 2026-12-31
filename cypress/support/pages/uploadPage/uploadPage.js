@@ -8,10 +8,11 @@ import selectors from './selectors';
  */
 class UploadPage {
     /**
-     * Opens the page.
+     * Opens the page and waits for its form.
      */
     open() {
         cy.visit(`${SITES.files}/upload`);
+        cy.get(selectors.heading).should('have.text', 'File Uploader');
     }
 
     /**

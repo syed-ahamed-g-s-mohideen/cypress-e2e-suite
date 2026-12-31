@@ -20,6 +20,8 @@ const REQUIRED_JSDOC = {
     FunctionExpression: true,
     MethodDefinition: true,
 };
+// A constructor without parameters needs a comment too.
+const JSDOC_OPTIONS = { require: REQUIRED_JSDOC, checkConstructors: true, exemptEmptyConstructors: false };
 
 export default [
     { ignores: ['.nyc_output/', 'coverage/', 'report/', 'cypress/{attempts,downloads,results}/'] },
@@ -62,8 +64,10 @@ export default [
             'unused-imports/no-unused-imports': 'error',
 
             'jsdoc/no-undefined-types': ['error', { definedTypes: ['Cypress', 'JQuery'] }],
+            // A comment block opens and closes on lines of its own.
+            'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
             'jsdoc/require-description': 'error',
-            'jsdoc/require-jsdoc': ['error', { require: REQUIRED_JSDOC, checkConstructors: true }],
+            'jsdoc/require-jsdoc': ['error', JSDOC_OPTIONS],
             'jsdoc/require-param': ['error', { checkDestructured: true, checkDestructuredRoots: true }],
             'jsdoc/require-param-description': 'error',
             'jsdoc/require-returns': 'error',
@@ -77,7 +81,7 @@ export default [
         files: ['cypress/tests/**/*.js'],
         rules: {
             // A rule's options replace the ones above, so what is required is said again.
-            'jsdoc/require-jsdoc': ['error', { require: REQUIRED_JSDOC, contexts: [TEST_BLOCKS], checkConstructors: true }],
+            'jsdoc/require-jsdoc': ['error', { ...JSDOC_OPTIONS, contexts: [TEST_BLOCKS] }],
             'no-restricted-globals': ['error', { name: 'cy', message: 'Call a page object or component instead.' }],
         },
     },

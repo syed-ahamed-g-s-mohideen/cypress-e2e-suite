@@ -2,32 +2,12 @@ import { SITES } from '@common/sites';
 import { TIMEOUTS } from '@common/timeouts';
 import accessibility from '@components/accessibility/accessibility';
 import { attachComponent } from '@utils/attachComponent';
-import { toAmount, uniqueName } from '@utils/data';
+import { byName, byPrice, toAmount, uniqueName } from '@utils/data';
 import { requireChoice, requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
 
-const PRODUCTS_API = /\/products(\?|$)/;
-
-/**
- * Puts two names in alphabetical order.
- * @param {string} first - One name.
- * @param {string} second - The other.
- * @returns {number} Negative when the first stands before the second.
- */
-function byName(first, second) {
-    return first.localeCompare(second);
-}
-
-/**
- * Puts two prices in rising order.
- * @param {string} first - One price as shown.
- * @param {string} second - The other.
- * @returns {number} Negative when the first is lower.
- */
-function byPrice(first, second) {
-    return toAmount(first) - toAmount(second);
-}
+const PRODUCTS_API = /\/products(\/search)?(\?|$)/;
 
 // What each order reads from the cards, how it compares two of them, and whether it runs backwards.
 const ORDERS = {
@@ -50,23 +30,14 @@ class ShopPage {
 
     /**
      * Opens the product list and waits until products are shown.
+     * @param {object} [options] - How to open it.
+     * @param {Array<object>} [options.products] - Items, as the products API returns them, that the shop lists in
+     * place of its own.
      */
-    open() {
+    open({ products } = {}) {
+        if (products !== undefined) this.#stubProducts(products);
         cy.visit(SITES.shop);
         cy.get(selectors.card, { timeout: TIMEOUTS.pageReady }).should('have.length.at.least', 1);
-    }
-
-    /**
-     * Makes the shop list the given products instead of its own. Call before opening the page.
-     * @param {Array<object>} products - Items as the products API returns them.
-     */
-    stubProducts(products) {
-        const body = { current_page: 1, data: products, from: 1, last_page: 1, per_page: 9, to: products.length, total: products.length };
-        // The shop asks with the QUERY method. The browser's own permission request goes to the site as usual.
-        cy.intercept(PRODUCTS_API, (request) => {
-            if (request.method === 'OPTIONS') request.continue();
-            else request.reply({ statusCode: 200, body });
-        });
     }
 
     /**
@@ -88,21 +59,19 @@ class ShopPage {
     }
 
     /**
-     * Returns a product that can be bought today, since the shop's stock changes.
-     * @returns {Cypress.Chainable<string>} Its name.
+     * Opens the first product that can be bought today, since the shop's stock changes, and waits for its page.
+     * @returns {Cypress.Chainable<{name: string, price: number}>} Its name and the price its card showed.
      */
-    getAvailableProduct() {
-        return cy.get(selectors.card).not(`:has(${selectors.outOfStock})`).first().find(selectors.productName).invoke('text').then((name) => name.trim());
-    }
+    openAvailableProduct() {
+        return cy.get(selectors.card).not(`:has(${selectors.outOfStock})`).first().then(($card) => {
+            const name = $card.find(selectors.productName).text().trim();
+            const price = toAmount($card.find(selectors.productPrice).text());
 
-    /**
-     * Opens a product from the list and waits for its page.
-     * @param {string} name - Product name.
-     */
-    openProduct(name) {
-        this.#getCard(name).click();
-        cy.location('pathname').should('include', '/product/');
-        cy.get(selectors.productName).should('contain.text', name);
+            cy.wrap($card).click();
+            cy.location('pathname').should('include', '/product/');
+            cy.get(selectors.productName).should('contain.text', name);
+            return cy.wrap({ name, price });
+        });
     }
 
     /**
@@ -123,7 +92,7 @@ class ShopPage {
         if (names !== undefined) this.#checkNames(names);
         if (everyNameContains !== undefined) this.#checkEveryName(everyNameContains);
         if (sortedBy !== undefined) this.#checkOrder(sortedBy);
-        if (hasNoResults) this.#checkNoResults();
+        if (hasNoResults !== undefined) this.#checkNoResults(hasNoResults);
         Object.entries(outOfStock).forEach(([name, isOut]) => {
             this.#getCard(name).find(selectors.outOfStock).should(isOut ? 'be.visible' : 'not.exist');
         });
@@ -135,17 +104,41 @@ class ShopPage {
      * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The Cypress chainable object for the card.
      */
     #getCard(name) {
-        return cy.contains(selectors.productName, new RegExp(`^\\s*${Cypress._.escapeRegExp(name)}\\s*$`)).closest(selectors.card);
+        const wholeName = new RegExp(`^\\s*${Cypress._.escapeRegExp(name)}\\s*$`);
+        return cy.contains(selectors.productName, wholeName).closest(selectors.card);
     }
 
     /**
-     * Searches the products by name and waits for the list to say what was searched.
+     * Returns the box of a category. Ask again after a change, since the list is drawn anew.
+     * @param {string} name - Category name.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
+     */
+    #getCategoryBox(name) {
+        return cy.contains(selectors.categoryLabel, name).find(selectors.categoryCheckbox);
+    }
+
+    /**
+     * Makes the shop list the given products. Takes effect for pages opened afterwards.
+     * @param {Array<object>} products - Items as the products API returns them.
+     */
+    #stubProducts(products) {
+        const { length } = products;
+        const body = { current_page: 1, data: products, from: 1, last_page: 1, per_page: 9, to: length, total: length };
+        // The shop asks with the QUERY method. The browser's own permission request goes to the site as usual.
+        cy.intercept(PRODUCTS_API, (request) => {
+            if (request.method === 'OPTIONS') request.continue();
+            else request.reply({ statusCode: 200, body });
+        });
+    }
+
+    /**
+     * Searches the products by name and waits for the list the shop sends for it.
      * @param {string} text - The search text.
      */
     #configureSearch(text) {
         cy.get(selectors.search.input).clear();
         cy.get(selectors.search.input).type(text);
-        cy.get(selectors.search.submit).click();
+        this.#waitForProducts(() => cy.get(selectors.search.submit).click());
         cy.get(selectors.search.caption).should('contain.text', text);
     }
 
@@ -165,20 +158,14 @@ class ShopPage {
      * @param {boolean} isTicked - Whether it must end up ticked.
      */
     #configureCategory(name, isTicked) {
-        /**
-         * Finds the box again, since the list is drawn anew after a change.
-         * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
-         */
-        const checkbox = () => cy.contains(selectors.categoryLabel, name).find(selectors.categoryCheckbox);
-
-        checkbox().then(($checkbox) => {
-            if ($checkbox.prop('checked') !== isTicked) this.#waitForProducts(() => checkbox().click());
+        this.#getCategoryBox(name).then(($checkbox) => {
+            if ($checkbox.prop('checked') !== isTicked) this.#waitForProducts(() => this.#getCategoryBox(name).click());
         });
-        checkbox().should(isTicked ? 'be.checked' : 'not.be.checked');
+        this.#getCategoryBox(name).should(isTicked ? 'be.checked' : 'not.be.checked');
     }
 
     /**
-     * Does something that makes the shop ask for products, and waits for the answer.
+     * Does something that makes the shop ask for products, and waits until the answer is listed.
      * @param {() => void} action - What to do.
      */
     #waitForProducts(action) {
@@ -188,7 +175,10 @@ class ShopPage {
             if (request.method !== 'OPTIONS') request.alias = alias;
         });
         action();
-        cy.wait(`@${alias}`);
+        // The list is drawn after the answer arrives, so wait until it holds as many products as the answer.
+        cy.wait(`@${alias}`).its('response.body.data').then((products) => {
+            cy.get(selectors.card).should('have.length', products.length);
+        });
     }
 
     /**
@@ -208,7 +198,8 @@ class ShopPage {
     #checkEveryName(text) {
         cy.get(selectors.productName).should(($names) => {
             expect($names, 'listed products').to.have.length.at.least(1);
-            const others = [...$names].map((name) => name.innerText.trim()).filter((name) => !name.toLowerCase().includes(text.toLowerCase()));
+            const names = [...$names].map((name) => name.innerText.trim());
+            const others = names.filter((name) => !name.toLowerCase().includes(text.toLowerCase()));
             expect(others, `listed products without "${text}" in their name`).to.deep.equal([]);
         });
     }
@@ -230,11 +221,17 @@ class ShopPage {
     }
 
     /**
-     * Verifies the message shown when nothing is found, and that no product is listed.
+     * Verifies whether the list says that nothing was found.
+     * @param {boolean} hasNoResults - True when it must say so and list nothing, false when it must list products.
      */
-    #checkNoResults() {
-        cy.get(selectors.search.noResults).should('be.visible').and('contain.text', 'There are no products found.');
-        cy.get(selectors.card).should('not.exist');
+    #checkNoResults(hasNoResults) {
+        if (hasNoResults) {
+            cy.get(selectors.search.noResults).should('be.visible').and('contain.text', 'There are no products found.');
+            cy.get(selectors.card).should('not.exist');
+            return;
+        }
+        cy.get(selectors.search.noResults).should('not.exist');
+        cy.get(selectors.card).should('have.length.at.least', 1);
     }
 }
 

@@ -56,7 +56,7 @@ cypress/
 - A list of cases is a named constant looped with `forEach`, as in `shop_contact_spec.js`.
 - Tests make their own data (`uniqueName`) and never rely on another test or on today's stock.
 - What the site returns can be controlled. `shopPage.stubProducts` decides the product list, and
-  `contactPage.stubSend` keeps test messages from reaching the site.
+  `contactPage.open({ stubSend: true })` keeps test messages from reaching the site.
 - Only failed specs run again. A spec that passes on the rerun is listed as flaky in
   `cypress/results/summary.json`, added to `GITHUB_STEP_SUMMARY` with a `::warning::` annotation, and the first
   failure's screenshots stay in `cypress/attempts/`. Pass `--fail-on-flaky` to fail when any spec is flaky.

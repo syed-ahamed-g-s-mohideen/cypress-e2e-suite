@@ -62,37 +62,25 @@ class TasksPage {
     }
 
     /**
-     * Adds a task the app is meant to accept, and verifies that the form is ready for the next one.
-     * @param {object} task - The task.
-     * @param {string} task.title - Task title.
-     * @param {string} [task.priority] - 'Low', 'Normal' (default) or 'High'.
-     * @param {string} [task.submitWith] - 'button' (default) or 'enter'.
-     * @example
-     * tasksPage.addTask({ title: 'Buy milk', priority: 'High' });
-     */
-    addTask({ title, priority = 'Normal', submitWith = 'button' }) {
-        requireChoice('submitWith', submitWith, ['button', 'enter']);
-        this.configureNewTask({ title, priority, submitWith });
-        this.checkNewTask({ title: '', priority: 'Normal', error: '' });
-    }
-
-    /**
-     * Works the list: picks a filter, ticks and unticks tasks, then deletes tasks. Each step waits for the list to
-     * show it.
+     * Works the list: picks a filter, adds tasks, ticks and unticks tasks, then deletes tasks, in that order. Each
+     * step waits for the list to show it.
      * @param {object} config - What to do. A value left out is left alone.
      * @param {string} [config.filter] - 'all', 'open' or 'done'.
+     * @param {Array<{title: string, priority?: string, submitWith?: string}>} [config.add] - Tasks the app is meant
+     * to accept. The priority is 'Normal' and submitWith 'button' when left out. 'enter' sends from the title box.
      * @param {Object<string, boolean>} [config.done] - By title: true ticks the task, false unticks it.
      * @param {string[]} [config.remove] - Titles of the tasks to delete.
      * @param {string} [config.using] - 'mouse' (default) or 'keyboard', for ticking and deleting.
      * @example
-     * tasksPage.configureTaskList({ filter: 'open', done: { 'Buy milk': true }, using: 'keyboard' });
+     * tasksPage.configureTaskList({ add: [{ title: 'Buy milk' }], done: { 'Buy milk': true }, using: 'keyboard' });
      */
     configureTaskList(config) {
-        requireKeys(config, ['filter', 'done', 'remove', 'using']);
-        const { filter, done = {}, remove = [], using = 'mouse' } = config;
+        requireKeys(config, ['filter', 'add', 'done', 'remove', 'using']);
+        const { filter, add = [], done = {}, remove = [], using = 'mouse' } = config;
         requireChoice('using', using, INPUTS);
 
         if (filter !== undefined) this.#configureFilter(filter);
+        add.forEach((task) => this.#configureAdded(task));
         Object.entries(done).forEach(([title, isDone]) => this.#configureDone(title, isDone, using));
         remove.forEach((title) => this.#configureRemoved(title, using));
     }
@@ -179,6 +167,22 @@ class TasksPage {
         requireChoice('filter', filter, FILTERS);
         cy.get(selectors.filterButton(filter)).click();
         cy.get(selectors.filterButton(filter)).should('have.attr', 'aria-pressed', 'true');
+    }
+
+    /**
+     * Adds a task the app is meant to accept, and verifies that the form is ready for the next one.
+     * @param {object} task - The task.
+     * @param {string} task.title - Task title.
+     * @param {string} [task.priority] - 'Low', 'Normal' (default) or 'High'.
+     * @param {string} [task.submitWith] - 'button' (default) or 'enter'.
+     */
+    #configureAdded(task) {
+        requireKeys(task, ['title', 'priority', 'submitWith']);
+        const { title, priority = 'Normal', submitWith = 'button' } = task;
+        requireChoice('submitWith', submitWith, ['button', 'enter']);
+
+        this.configureNewTask({ title, priority, submitWith });
+        this.checkNewTask({ title: '', priority: 'Normal', error: '' });
     }
 
     /**

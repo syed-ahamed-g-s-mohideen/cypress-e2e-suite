@@ -46,8 +46,7 @@ describe('Shop: contact form', () => {
      * Keeps messages from reaching the site and opens the form before each test.
      */
     beforeEach('Open the form', () => {
-        contactPage.stubSend();
-        contactPage.open();
+        contactPage.open({ stubSend: true });
     });
 
     /**

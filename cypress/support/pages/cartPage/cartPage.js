@@ -49,7 +49,7 @@ class CartPage {
      * @param {Array<{name: string, quantity: number, price: number}>} [expected.lines] - Every line of the cart, in
      * order, with the price of one piece. The total must be their sum.
      * @param {number} [expected.count] - Number of pieces shown on the cart link.
-     * @param {boolean} [expected.isEmpty] - True when the cart must hold nothing.
+     * @param {boolean} [expected.isEmpty] - True when the cart must hold nothing, false when it must hold a line.
      * @example
      * cartPage.checkCart({ lines: [{ name: 'Claw Hammer', quantity: 2, price: 11.48 }], count: 2 });
      */
@@ -59,10 +59,29 @@ class CartPage {
 
         if (count !== undefined) cy.get(selectors.count).should('have.text', String(count));
         if (lines !== undefined) this.#checkLines(lines);
+        if (isEmpty !== undefined) this.#checkEmpty(isEmpty);
+    }
+
+    /**
+     * Returns the quantity box of a line. Ask again after a change, since the cart is drawn anew.
+     * @param {string} name - Product name.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
+     */
+    #getQuantityBox(name) {
+        return cy.contains(selectors.lines, name).find(selectors.quantity);
+    }
+
+    /**
+     * Verifies whether the cart holds anything.
+     * @param {boolean} isEmpty - True when it must say that it is empty, false when it must list a line.
+     */
+    #checkEmpty(isEmpty) {
         if (isEmpty) {
             cy.get(selectors.cart).should('contain.text', 'The cart is empty. Nothing to display.');
             cy.get(selectors.title).should('not.exist');
+            return;
         }
+        cy.get(selectors.title).should('have.length.at.least', 1);
     }
 
     /**
@@ -71,17 +90,11 @@ class CartPage {
      * @param {number} quantity - How many pieces.
      */
     #configureQuantity(name, quantity) {
-        /**
-         * Finds the quantity box of the line again, since the cart is drawn anew after a change.
-         * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
-         */
-        const box = () => cy.contains(selectors.lines, name).find(selectors.quantity);
-
-        box().clear();
-        box().type(String(quantity));
-        box().blur();
+        this.#getQuantityBox(name).clear();
+        this.#getQuantityBox(name).type(String(quantity));
+        this.#getQuantityBox(name).blur();
         this.verifyMessage('Product quantity updated.');
-        box().should('have.value', String(quantity));
+        this.#getQuantityBox(name).should('have.value', String(quantity));
     }
 
     /**

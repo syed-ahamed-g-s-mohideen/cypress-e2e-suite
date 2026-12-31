@@ -24,18 +24,17 @@ class ContactPage {
     }
 
     /**
-     * Opens the form.
+     * Opens the form and waits until it checks what a visitor must fill in.
+     * @param {object} [options] - How to open it.
+     * @param {boolean} [options.stubSend] - True to answer the send request in the browser, so no message reaches
+     * the site.
      */
-    open() {
+    open({ stubSend = false } = {}) {
+        if (stubSend) this.#stubSend();
         cy.visit(`${SITES.shop}/contact`);
         cy.get(selectors.submit, { timeout: TIMEOUTS.pageReady }).should('be.visible');
-    }
-
-    /**
-     * Answers the send request in the browser, so no message reaches the site.
-     */
-    stubSend() {
-        cy.intercept('POST', '**/messages', (request) => request.reply({ statusCode: 200, body: { ...request.body, id: 'stubbed', status: 'NEW' } })).as('send');
+        // The site makes the names required only once it knows that nobody is signed in. Until then it sends without.
+        cy.get(selectors.field(FIELD_NAMES.firstName)).should('have.class', 'ng-invalid');
     }
 
     /**
@@ -54,7 +53,9 @@ class ContactPage {
         requireKeys(config, [...Object.keys(FIELD_NAMES), 'submit']);
         const { subject, submit } = config;
 
-        Object.keys(TEXT_FIELDS).filter((key) => config[key] !== undefined).forEach((key) => this.#configureText(key, config[key]));
+        Object.keys(TEXT_FIELDS)
+            .filter((key) => config[key] !== undefined)
+            .forEach((key) => this.#configureText(key, config[key]));
         if (subject !== undefined) {
             cy.get(selectors.field(FIELD_NAMES.subject)).select(subject);
             cy.get(`${selectors.field(FIELD_NAMES.subject)} option:selected`).should('have.text', subject);
@@ -67,7 +68,7 @@ class ContactPage {
      * @param {object} expected - What must be true. A value left out is not checked.
      * @param {Object<string, string>} [expected.errors] - By field, the message it shows. No other field has one.
      * @param {object|boolean} [expected.sent] - Values the request must hold, with the shop's confirmation shown, or
-     * false when nothing may have been sent. Needs stubSend.
+     * false when nothing may have been sent. Needs a form opened with stubSend.
      * @example
      * contactPage.checkContactForm({ errors: { email: 'Email format is invalid' }, sent: false });
      */
@@ -81,6 +82,15 @@ class ContactPage {
             cy.wait('@send').its('request.body').should('deep.include', sent);
             this.verifyMessage('Thanks for your message! We will contact you shortly.');
         }
+    }
+
+    /**
+     * Answers the send request in the browser, under the alias "send".
+     */
+    #stubSend() {
+        cy.intercept('POST', '**/messages', (request) => {
+            request.reply({ statusCode: 200, body: { ...request.body, id: 'stubbed', status: 'NEW' } });
+        }).as('send');
     }
 
     /**

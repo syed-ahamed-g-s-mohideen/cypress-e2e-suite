@@ -11,10 +11,20 @@ describe('Records', () => {
 
     const refusedCases = [
         { description: 'every field is empty', values: {}, refused: ALL_FIELDS },
-        { description: 'the email is not an email', values: { email: 'not-an-email' }, refused: ['email'], isComplete: true },
+        {
+            description: 'the email is not an email',
+            values: { email: 'not-an-email' },
+            refused: ['email'],
+            isComplete: true,
+        },
         { description: 'the age is not a number', values: { age: 'ab' }, refused: ['age'], isComplete: true },
         { description: 'the salary is not a number', values: { salary: 'ten' }, refused: ['salary'], isComplete: true },
-        ...ALL_FIELDS.map((name) => ({ description: `only the ${name} is missing`, values: { [name]: '' }, refused: [name], isComplete: true })),
+        ...ALL_FIELDS.map((name) => ({
+            description: `only the ${name} is missing`,
+            values: { [name]: '' },
+            refused: [name],
+            isComplete: true,
+        })),
     ];
 
     const closeCases = [
@@ -44,14 +54,12 @@ describe('Records', () => {
     it('Adds, edits and deletes a record', TEST_TAG_SMOKE, () => {
         // --- Step 1: Add ---
         recordsPage.addRecord(record);
-        recordsPage.checkRecord(record);
-        recordsPage.checkRecordList({ count: SEEDED.length + 1, listed: SEEDED });
+        recordsPage.checkRecordList({ records: [record], count: SEEDED.length + 1, listed: SEEDED });
 
         // --- Step 2: Edit two fields; the others stay ---
         const changes = { salary: '6500', department: 'Support' };
         recordsPage.editRecord(record.email, changes);
-        recordsPage.checkRecord({ ...record, ...changes });
-        recordsPage.checkRecordList({ count: SEEDED.length + 1 });
+        recordsPage.checkRecordList({ records: [{ ...record, ...changes }], count: SEEDED.length + 1 });
 
         // --- Step 3: Delete ---
         recordsPage.configureRecordList({ remove: [record.email] });
@@ -64,11 +72,10 @@ describe('Records', () => {
      */
     it('Keeps a record when its edit is closed', TEST_TAG_REGRESSION, () => {
         recordsPage.addRecord(record);
-        recordsPage.openRecordForm({ email: record.email });
+        recordsPage.configureRecordForm({ openFor: record.email });
         recordsPage.checkRecordForm({ isOpen: true, values: record });
         recordsPage.configureRecordForm({ department: 'Changed', proceed: 'close' });
-        recordsPage.checkRecord(record);
-        recordsPage.checkRecordList({ count: SEEDED.length + 1, notListed: ['Changed'] });
+        recordsPage.checkRecordList({ records: [record], count: SEEDED.length + 1, notListed: ['Changed'] });
     });
 
     /**
@@ -77,8 +84,7 @@ describe('Records', () => {
     it('Finds a record by its email', TEST_TAG_REGRESSION, () => {
         recordsPage.addRecord(record);
         recordsPage.configureRecordList({ search: record.email });
-        recordsPage.checkRecord(record);
-        recordsPage.checkRecordList({ count: 1, notListed: SEEDED });
+        recordsPage.checkRecordList({ records: [record], count: 1, notListed: SEEDED });
 
         recordsPage.configureRecordList({ search: '' });
         recordsPage.checkRecordList({ count: SEEDED.length + 1, listed: [...SEEDED, record.email] });
@@ -98,8 +104,7 @@ describe('Records', () => {
      * Test Description: Types more than the age and salary fields take and verifies what they keep.
      */
     it('Takes no more than two digits of age and ten of salary', TEST_TAG_REGRESSION, () => {
-        recordsPage.openRecordForm();
-        recordsPage.configureRecordForm({ age: '123', salary: '123456789012' });
+        recordsPage.configureRecordForm({ openFor: 'new', age: '123', salary: '123456789012' });
         recordsPage.checkRecordForm({ values: { age: '12', salary: '1234567890' } });
     });
 
@@ -108,8 +113,7 @@ describe('Records', () => {
          * Test Description: Fills a new record and leaves the form without submitting it.
          */
         it(`Adds nothing when the form is closed with ${description}`, TEST_TAG_REGRESSION, () => {
-            recordsPage.openRecordForm();
-            recordsPage.configureRecordForm({ ...record, proceed });
+            recordsPage.configureRecordForm({ openFor: 'new', ...record, proceed });
             recordsPage.checkRecordForm({ isOpen: false });
             recordsPage.checkRecordList({ count: SEEDED.length, notListed: [record.email] });
         });
@@ -120,8 +124,9 @@ describe('Records', () => {
          * Test Description: Submits a wrong form and verifies that it stays open and marks only the wrong fields.
          */
         it(`Refuses a record when ${description}`, TEST_TAG_REGRESSION, () => {
-            recordsPage.openRecordForm();
-            recordsPage.configureRecordForm({ ...(isComplete ? { ...record, ...values } : values), proceed: 'submit' });
+            const fields = isComplete ? { ...record, ...values } : values;
+
+            recordsPage.configureRecordForm({ openFor: 'new', ...fields, proceed: 'submit' });
             recordsPage.checkRecordForm({ refused });
             recordsPage.checkRecordList({ count: SEEDED.length, notListed: [record.email] });
         });

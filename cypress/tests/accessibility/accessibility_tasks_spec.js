@@ -16,9 +16,10 @@ describe('Accessibility - Tasks', () => {
      */
     it('Task list with tasks and an error has no critical or serious problem', TEST_TAG_ACCESSIBILITY, () => {
         tasksPage.open();
-        tasksPage.addTask({ title: 'Buy milk', priority: 'High' });
-        tasksPage.addTask({ title: 'Call the bank' });
-        tasksPage.configureTaskList({ done: { 'Call the bank': true } });
+        tasksPage.configureTaskList({
+            add: [{ title: 'Buy milk', priority: 'High' }, { title: 'Call the bank' }],
+            done: { 'Call the bank': true },
+        });
         tasksPage.checkTaskList({ tasks: [{ title: 'Call the bank', isDone: true }] });
         tasksPage.verifyAccessibility();
 

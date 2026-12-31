@@ -8,10 +8,11 @@ import selectors from './selectors';
  */
 class DownloadPage {
     /**
-     * Opens the page.
+     * Opens the page and waits for its links.
      */
     open() {
         cy.visit(`${SITES.files}/download`);
+        cy.get(selectors.link).should('have.length.at.least', 1);
     }
 
     /**

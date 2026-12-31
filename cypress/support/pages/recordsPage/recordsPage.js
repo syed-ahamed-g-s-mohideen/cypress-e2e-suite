@@ -42,20 +42,11 @@ class RecordsPage {
     }
 
     /**
-     * Opens the form of a new record, or of a listed one.
-     * @param {object} [options] - Which form.
-     * @param {string} [options.email] - Email of the record to edit. A new record when left out.
-     */
-    openRecordForm({ email } = {}) {
-        if (email === undefined) cy.get(selectors.add).click();
-        else this.table.getRow(email).find(selectors.edit).click();
-        cy.get(selectors.form.modal).should('be.visible');
-    }
-
-    /**
-     * Fills the open form, replacing what the named fields hold, then saves or leaves it. A field takes no more
-     * than its own limit of characters.
+     * Opens the form when asked, replaces what the named fields hold, then saves or leaves it. A field takes no
+     * more than its own limit of characters.
      * @param {object} config - What to fill. A field left out is left alone.
+     * @param {string} [config.openFor] - 'new' to open the form of a new record, or the email of the record to edit.
+     * The open form is used when left out.
      * @param {string} [config.firstName] - First name. An empty one empties the field.
      * @param {string} [config.lastName] - Last name.
      * @param {string} [config.email] - Email.
@@ -67,10 +58,11 @@ class RecordsPage {
      * recordsPage.configureRecordForm({ salary: '6500', proceed: 'submit' });
      */
     configureRecordForm(config) {
-        requireKeys(config, [...FIELDS, 'proceed']);
-        const { proceed = 'none' } = config;
+        requireKeys(config, ['openFor', ...FIELDS, 'proceed']);
+        const { openFor, proceed = 'none' } = config;
         requireChoice('proceed', proceed, PROCEED);
 
+        if (openFor !== undefined) this.#openForm(openFor);
         FIELDS.filter((name) => config[name] !== undefined).forEach((name) => this.#configureField(name, config[name]));
         if (proceed === 'submit') cy.get(selectors.form.submit).click();
         if (proceed === 'close') cy.get(selectors.form.close).click();
@@ -89,10 +81,9 @@ class RecordsPage {
      * @param {string} record.department - Department.
      */
     addRecord(record) {
-        this.openRecordForm();
-        this.configureRecordForm({ ...record, proceed: 'submit' });
+        this.configureRecordForm({ openFor: 'new', ...record, proceed: 'submit' });
         cy.get(selectors.form.modal).should('not.exist');
-        this.table.getRow(record.email).should('be.visible');
+        this.checkRecordList({ listed: [record.email] });
     }
 
     /**
@@ -101,8 +92,7 @@ class RecordsPage {
      * @param {object} changes - Fields to change, named as in addRecord.
      */
     editRecord(email, changes) {
-        this.openRecordForm({ email });
-        this.configureRecordForm({ ...changes, proceed: 'submit' });
+        this.configureRecordForm({ openFor: email, ...changes, proceed: 'submit' });
         cy.get(selectors.form.modal).should('not.exist');
     }
 
@@ -120,36 +110,31 @@ class RecordsPage {
 
         if (search !== undefined) this.#configureSearch(search);
         remove.forEach((email) => {
-            this.table.getRow(email).find(selectors.delete).click();
-            this.table.verifyNoRow(email);
+            this.#getRow(email).find(selectors.delete).click();
+            this.checkRecordList({ notListed: [email] });
         });
     }
 
     /**
-     * Verifies every cell of a record.
-     * @param {object} record - The expected record, with every field.
-     */
-    checkRecord(record) {
-        requireExpectations(record, FIELDS);
-        this.table.verifyRow(record.email, COLUMNS.map((name) => record[name]));
-    }
-
-    /**
-     * Verifies which records are listed.
+     * Verifies which records are listed, and what they hold.
      * @param {object} expected - What the list must show. A value left out is not checked.
      * @param {number} [expected.count] - Number of records listed.
      * @param {string[]} [expected.listed] - Cell texts that must be in the list, such as emails.
      * @param {string[]} [expected.notListed] - Cell texts that must not be in the list.
+     * @param {object[]} [expected.records] - Records with every field, named as in addRecord, that must each fill
+     * one row.
      * @example
      * recordsPage.checkRecordList({ count: 1, listed: ['alden@example.com'] });
      */
     checkRecordList(expected) {
-        requireExpectations(expected, ['count', 'listed', 'notListed']);
-        const { count, listed = [], notListed = [] } = expected;
+        requireExpectations(expected, ['count', 'listed', 'notListed', 'records']);
+        const { count, listed, notListed, records = [] } = expected;
+        const rows = records.map((record) => {
+            requireKeys(record, FIELDS);
+            return COLUMNS.map((name) => record[name]);
+        });
 
-        if (count !== undefined) cy.get(selectors.rows).should('have.length', count);
-        listed.forEach((value) => this.table.getRow(value).should('be.visible'));
-        notListed.forEach((value) => this.table.verifyNoRow(value));
+        this.table.checkTable({ rowCount: count, listed, absent: notListed, rows });
     }
 
     /**
@@ -171,6 +156,25 @@ class RecordsPage {
             cy.get(selectors.form.field(FIELD_IDS[name])).should('have.value', value);
         });
         if (refused !== undefined) this.#checkRefused(refused);
+    }
+
+    /**
+     * Returns the row that holds a value.
+     * @param {string} value - Text of any cell in the row.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The row.
+     */
+    #getRow(value) {
+        return cy.contains(selectors.rows, value);
+    }
+
+    /**
+     * Opens the form and waits for it.
+     * @param {string} openFor - 'new', or the email of the record to edit.
+     */
+    #openForm(openFor) {
+        if (openFor === 'new') cy.get(selectors.add).click();
+        else this.#getRow(openFor).find(selectors.edit).click();
+        cy.get(selectors.form.modal).should('be.visible');
     }
 
     /**
