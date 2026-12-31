@@ -59,6 +59,11 @@ cypress/
   `cypress/results/summary.json`, added to `GITHUB_STEP_SUMMARY` with a `::warning::` annotation, and the first
   failure's screenshots stay in `cypress/attempts/`. Pass `--fail-on-flaky` to fail when any spec is flaky.
 
+## A bug story
+
+[The focus that went nowhere](docs/lost-focus.md): what a keyboard user saw, why the tests and axe missed it, and the
+test that catches it.
+
 ## Code coverage
 
 Coverage needs the app's own source, which a public site does not give, so it is measured on the task list only.
