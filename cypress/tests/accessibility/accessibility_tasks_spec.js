@@ -7,7 +7,7 @@ describe('Accessibility - Tasks', () => {
      */
     it('Empty task list has no critical or serious problem', TEST_TAG_ACCESSIBILITY, () => {
         tasksPage.open();
-        tasksPage.verifyNoTasks();
+        tasksPage.checkTaskList({ titles: [] });
         tasksPage.verifyAccessibility();
     });
 
@@ -16,14 +16,14 @@ describe('Accessibility - Tasks', () => {
      */
     it('Task list with tasks and an error has no critical or serious problem', TEST_TAG_ACCESSIBILITY, () => {
         tasksPage.open();
-        tasksPage.addTask('Buy milk', { priority: 'High' });
-        tasksPage.addTask('Call the bank');
-        tasksPage.toggleTask('Call the bank');
-        tasksPage.verifyDone('Call the bank', true);
+        tasksPage.addTask({ title: 'Buy milk', priority: 'High' });
+        tasksPage.addTask({ title: 'Call the bank' });
+        tasksPage.configureTaskList({ done: { 'Call the bank': true } });
+        tasksPage.checkTaskList({ tasks: [{ title: 'Call the bank', isDone: true }] });
         tasksPage.verifyAccessibility();
 
-        tasksPage.addTask('');
-        tasksPage.verifyError('Enter a task.');
+        tasksPage.configureNewTask({ title: '' });
+        tasksPage.checkNewTask({ error: 'Enter a task.' });
         tasksPage.verifyAccessibility();
     });
 });

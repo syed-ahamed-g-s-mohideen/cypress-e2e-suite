@@ -11,6 +11,15 @@ import globals from 'globals';
 
 // Hooks and tests need a comment as much as a method does.
 const TEST_BLOCKS = 'ExpressionStatement > CallExpression[callee.name=/^(it|before|beforeEach|after|afterEach)$/]';
+// Every function and class says what it is for.
+const REQUIRED_JSDOC = {
+    ArrowFunctionExpression: true,
+    ClassDeclaration: true,
+    ClassExpression: true,
+    FunctionDeclaration: true,
+    FunctionExpression: true,
+    MethodDefinition: true,
+};
 
 export default [
     { ignores: ['.nyc_output/', 'coverage/', 'report/', 'cypress/{attempts,downloads,results}/'] },
@@ -54,7 +63,12 @@ export default [
 
             'jsdoc/no-undefined-types': ['error', { definedTypes: ['Cypress', 'JQuery'] }],
             'jsdoc/require-description': 'error',
-            'jsdoc/require-jsdoc': ['error', { require: { ClassDeclaration: true, FunctionDeclaration: true, MethodDefinition: true }, checkConstructors: false }],
+            'jsdoc/require-jsdoc': ['error', { require: REQUIRED_JSDOC, checkConstructors: true }],
+            'jsdoc/require-param': ['error', { checkDestructured: true, checkDestructuredRoots: true }],
+            'jsdoc/require-param-description': 'error',
+            'jsdoc/require-returns': 'error',
+            'jsdoc/require-returns-description': 'error',
+            'jsdoc/check-param-names': ['error', { checkDestructured: true }],
             'jsdoc/tag-lines': ['error', 'never', { startLines: 0 }],
         },
     },
@@ -62,7 +76,8 @@ export default [
         // A spec reads as steps. Browser commands belong to page objects and components.
         files: ['cypress/tests/**/*.js'],
         rules: {
-            'jsdoc/require-jsdoc': ['error', { contexts: [TEST_BLOCKS] }],
+            // A rule's options replace the ones above, so what is required is said again.
+            'jsdoc/require-jsdoc': ['error', { require: REQUIRED_JSDOC, contexts: [TEST_BLOCKS], checkConstructors: true }],
             'no-restricted-globals': ['error', { name: 'cy', message: 'Call a page object or component instead.' }],
         },
     },

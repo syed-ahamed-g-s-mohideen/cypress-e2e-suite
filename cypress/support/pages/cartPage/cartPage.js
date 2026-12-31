@@ -1,4 +1,7 @@
+import toaster from '@components/toaster/toaster';
+import { attachComponent } from '@utils/attachComponent';
 import { toAmount } from '@utils/data';
+import { requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
 
@@ -7,50 +10,96 @@ import selectors from './selectors';
  */
 class CartPage {
     /**
+     * Takes on the toaster check.
+     */
+    constructor() {
+        attachComponent(this, toaster);
+    }
+
+    /**
      * Opens the cart from the page header.
      */
     open() {
         cy.get(selectors.link).click();
+        cy.get(selectors.cart).should('be.visible');
     }
 
     /**
-     * Removes a product from the cart.
-     * @param {string} name - Product name.
+     * Changes quantities and removes products. Each step waits for the cart to show it.
+     * @param {object} config - What to do. A value left out is left alone.
+     * @param {Object<string, number>} [config.quantities] - By product name: how many pieces.
+     * @param {string[]} [config.remove] - Names of the products to take out.
+     * @example
+     * cartPage.configureCart({ quantities: { 'Claw Hammer': 5 } });
      */
-    remove(name) {
-        cy.contains(selectors.lines, name).find(selectors.remove).click();
-    }
+    configureCart(config) {
+        requireKeys(config, ['quantities', 'remove']);
+        const { quantities = {}, remove = [] } = config;
 
-    /**
-     * Verifies the number of pieces shown on the cart link.
-     * @param {number} count - Expected number.
-     */
-    verifyCount(count) {
-        cy.get(selectors.count).should('have.text', String(count));
-    }
-
-    /**
-     * Verifies one product's line and that the total equals it.
-     * @param {string} name - Product name.
-     * @param {object} line - The expected line.
-     * @param {number} line.quantity - Pieces in the cart.
-     * @param {number} line.price - Price of one piece.
-     */
-    verifyOnlyLine(name, { quantity, price }) {
-        const expected = Number((quantity * price).toFixed(2));
-        cy.get(selectors.title).should('have.length', 1).and('contain.text', name);
-        cy.get(selectors.quantity).should('have.value', String(quantity));
-        [selectors.linePrice, selectors.total].forEach((selector) => {
-            cy.get(selector).should(($amount) => expect(toAmount($amount.text())).to.equal(expected));
+        Object.entries(quantities).forEach(([name, quantity]) => this.#configureQuantity(name, quantity));
+        remove.forEach((name) => {
+            cy.contains(selectors.lines, name).find(selectors.remove).click();
+            cy.contains(selectors.lines, name).should('not.exist');
         });
     }
 
     /**
-     * Verifies that the cart holds nothing.
+     * Verifies what the cart holds.
+     * @param {object} expected - What the cart must show. A value left out is not checked.
+     * @param {Array<{name: string, quantity: number, price: number}>} [expected.lines] - Every line of the cart, in
+     * order, with the price of one piece. The total must be their sum.
+     * @param {number} [expected.count] - Number of pieces shown on the cart link.
+     * @param {boolean} [expected.isEmpty] - True when the cart must hold nothing.
+     * @example
+     * cartPage.checkCart({ lines: [{ name: 'Claw Hammer', quantity: 2, price: 11.48 }], count: 2 });
      */
-    verifyEmpty() {
-        cy.get(selectors.cart).should('contain.text', 'The cart is empty. Nothing to display.');
-        cy.get(selectors.title).should('not.exist');
+    checkCart(expected) {
+        requireExpectations(expected, ['lines', 'count', 'isEmpty']);
+        const { lines, count, isEmpty } = expected;
+
+        if (count !== undefined) cy.get(selectors.count).should('have.text', String(count));
+        if (lines !== undefined) this.#checkLines(lines);
+        if (isEmpty) {
+            cy.get(selectors.cart).should('contain.text', 'The cart is empty. Nothing to display.');
+            cy.get(selectors.title).should('not.exist');
+        }
+    }
+
+    /**
+     * Types a quantity into one line and leaves the box, which saves it.
+     * @param {string} name - Product name.
+     * @param {number} quantity - How many pieces.
+     */
+    #configureQuantity(name, quantity) {
+        /**
+         * Finds the quantity box of the line again, since the cart is drawn anew after a change.
+         * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
+         */
+        const box = () => cy.contains(selectors.lines, name).find(selectors.quantity);
+
+        box().clear();
+        box().type(String(quantity));
+        box().blur();
+        this.verifyMessage('Product quantity updated.');
+        box().should('have.value', String(quantity));
+    }
+
+    /**
+     * Verifies every line and that the total is their sum.
+     * @param {Array<{name: string, quantity: number, price: number}>} lines - The expected lines, in order.
+     */
+    #checkLines(lines) {
+        let total = 0;
+
+        cy.get(selectors.title).should('have.length', lines.length);
+        lines.forEach(({ name, quantity, price }, index) => {
+            const amount = Number((quantity * price).toFixed(2));
+            total += amount;
+            cy.get(selectors.title).eq(index).should('contain.text', name);
+            cy.get(selectors.quantity).eq(index).should('have.value', String(quantity));
+            cy.get(selectors.linePrice).eq(index).should(($price) => expect(toAmount($price.text())).to.equal(amount));
+        });
+        cy.get(selectors.total).should(($total) => expect(toAmount($total.text())).to.equal(Number(total.toFixed(2))));
     }
 }
 

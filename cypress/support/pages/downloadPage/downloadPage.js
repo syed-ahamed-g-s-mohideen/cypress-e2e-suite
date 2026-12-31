@@ -1,4 +1,5 @@
 import { SITES } from '@common/sites';
+import { requireExpectations } from '@utils/options';
 
 import selectors from './selectors';
 
@@ -15,10 +16,16 @@ class DownloadPage {
 
     /**
      * Downloads a listed file and verifies its text.
-     * @param {string} fileName - Its name.
-     * @param {string} contents - Expected text.
+     * @param {object} expected - The file.
+     * @param {string} expected.fileName - Its name.
+     * @param {string} expected.contents - Its text.
+     * @example
+     * downloadPage.checkDownload({ fileName: 'sample.txt', contents: 'Sample text' });
      */
-    verifyDownload(fileName, contents) {
+    checkDownload(expected) {
+        requireExpectations(expected, ['fileName', 'contents']);
+        const { fileName, contents } = expected;
+
         cy.contains(selectors.link, fileName).click();
         cy.readFile(`${Cypress.config('downloadsFolder')}/${fileName}`).should('equal', contents);
     }

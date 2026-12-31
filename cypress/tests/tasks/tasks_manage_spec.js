@@ -7,8 +7,16 @@ describe('Tasks', () => {
 
     const refusedCases = [
         { description: 'the title is empty', title: '', error: 'Enter a task.' },
+        { description: 'the title is only spaces', title: '    ', error: 'Enter a task.' },
         { description: 'the title is too long', title: 'a'.repeat(41), error: 'Use 40 characters or fewer.' },
         { description: 'the task is already listed', title: FIRST_TASK.toUpperCase(), error: 'This task is already in the list.' },
+        { description: 'the task is listed but with spaces around it', title: `  ${FIRST_TASK}  `, error: 'This task is already in the list.' },
+    ];
+
+    const acceptedCases = [
+        { description: 'is exactly 40 characters long', title: 'b'.repeat(40), listed: 'b'.repeat(40) },
+        { description: 'has spaces around it', title: '   Pack the bags   ', listed: 'Pack the bags' },
+        { description: 'holds markup, which is shown as text', title: '<b>bold</b> & <i>', listed: '<b>bold</b> & <i>' },
     ];
 
     const damagedCases = [
@@ -34,7 +42,7 @@ describe('Tasks', () => {
      */
     beforeEach('Open the task list', () => {
         tasksPage.open();
-        tasksPage.verifyNoTasks();
+        tasksPage.checkTaskList({ titles: [], openCount: 0, totalCount: 0, filter: 'all' });
     });
 
     /**
@@ -42,56 +50,78 @@ describe('Tasks', () => {
      */
     it('Adds, completes and deletes tasks', TEST_TAG_SMOKE, () => {
         // --- Step 1: Add two tasks ---
-        tasksPage.addTask(FIRST_TASK, { priority: 'High' });
-        tasksPage.addTask(SECOND_TASK);
-        tasksPage.verifyTasks([FIRST_TASK, SECOND_TASK]);
-        tasksPage.verifyPriority(FIRST_TASK, 'High');
-        tasksPage.verifyPriority(SECOND_TASK, 'Normal');
-        tasksPage.verifyCount(2, 2);
+        tasksPage.addTask({ title: FIRST_TASK, priority: 'High' });
+        tasksPage.addTask({ title: SECOND_TASK });
+        tasksPage.checkTaskList({
+            titles: [FIRST_TASK, SECOND_TASK],
+            tasks: [
+                { title: FIRST_TASK, priority: 'High', isDone: false },
+                { title: SECOND_TASK, priority: 'Normal', isDone: false },
+            ],
+            openCount: 2,
+            totalCount: 2,
+        });
 
         // --- Step 2: Complete the first task ---
-        tasksPage.toggleTask(FIRST_TASK);
-        tasksPage.verifyDone(FIRST_TASK, true);
-        tasksPage.verifyDone(SECOND_TASK, false);
-        tasksPage.verifyCount(1, 2);
+        tasksPage.configureTaskList({ done: { [FIRST_TASK]: true } });
+        tasksPage.checkTaskList({
+            tasks: [{ title: FIRST_TASK, isDone: true }, { title: SECOND_TASK, isDone: false }],
+            openCount: 1,
+            totalCount: 2,
+        });
 
         // --- Step 3: Delete the second task ---
-        tasksPage.deleteTask(SECOND_TASK);
-        tasksPage.verifyTasks([FIRST_TASK]);
-        tasksPage.verifyCount(0, 1);
+        tasksPage.configureTaskList({ remove: [SECOND_TASK] });
+        tasksPage.checkTaskList({ titles: [FIRST_TASK], openCount: 0, totalCount: 1 });
+    });
+
+    /**
+     * Test Description: Unticks a done task and verifies that it counts as open again.
+     */
+    it('Opens a done task again', TEST_TAG_REGRESSION, () => {
+        tasksPage.addTask({ title: FIRST_TASK });
+        tasksPage.configureTaskList({ done: { [FIRST_TASK]: true } });
+        tasksPage.checkTaskList({ openCount: 0, totalCount: 1 });
+
+        tasksPage.configureTaskList({ done: { [FIRST_TASK]: false } });
+        tasksPage.checkTaskList({ tasks: [{ title: FIRST_TASK, isDone: false }], openCount: 1, totalCount: 1 });
+    });
+
+    /**
+     * Test Description: Adds a task with the Enter key.
+     */
+    it('Adds a task with the Enter key', TEST_TAG_REGRESSION, () => {
+        tasksPage.addTask({ title: FIRST_TASK, priority: 'Low', submitWith: 'enter' });
+        tasksPage.checkTaskList({ titles: [FIRST_TASK], tasks: [{ title: FIRST_TASK, priority: 'Low' }] });
     });
 
     /**
      * Test Description: Ticks a task with the keyboard and deletes a task, verifying that focus stays on the list.
      */
     it('Keeps keyboard focus on the list after toggling or deleting', TEST_TAG_REGRESSION, () => {
-        tasksPage.addTask(FIRST_TASK);
-        tasksPage.addTask(SECOND_TASK);
+        tasksPage.addTask({ title: FIRST_TASK });
+        tasksPage.addTask({ title: SECOND_TASK });
 
-        tasksPage.toggleTaskWithKeyboard(FIRST_TASK);
-        tasksPage.verifyDone(FIRST_TASK, true);
-        tasksPage.verifyCheckboxFocused(FIRST_TASK);
+        tasksPage.configureTaskList({ done: { [FIRST_TASK]: true }, using: 'keyboard' });
+        tasksPage.checkTaskList({ tasks: [{ title: FIRST_TASK, isDone: true }], focusedTask: FIRST_TASK });
 
-        tasksPage.deleteTask(FIRST_TASK);
-        tasksPage.verifyTasks([SECOND_TASK]);
-        tasksPage.verifyCheckboxFocused(SECOND_TASK);
+        tasksPage.configureTaskList({ remove: [FIRST_TASK] });
+        tasksPage.checkTaskList({ titles: [SECOND_TASK], focusedTask: SECOND_TASK });
     });
 
     /**
      * Test Description: Ticks a task that then leaves the filtered list, and deletes the last one. The focus stays on the page.
      */
     it('Moves keyboard focus on when a task leaves the list', TEST_TAG_REGRESSION, () => {
-        tasksPage.addTask(FIRST_TASK);
-        tasksPage.addTask(SECOND_TASK);
-        tasksPage.filterBy('open');
+        tasksPage.addTask({ title: FIRST_TASK });
+        tasksPage.addTask({ title: SECOND_TASK });
 
-        tasksPage.toggleTaskWithKeyboard(FIRST_TASK);
-        tasksPage.verifyTasks([SECOND_TASK]);
-        tasksPage.verifyCheckboxFocused(SECOND_TASK);
+        tasksPage.configureTaskList({ filter: 'open', done: { [FIRST_TASK]: true }, using: 'keyboard' });
+        tasksPage.checkTaskList({ titles: [SECOND_TASK], focusedTask: SECOND_TASK });
 
-        tasksPage.deleteTask(SECOND_TASK);
-        tasksPage.verifyNoTasks();
-        tasksPage.verifyTitleFocused();
+        tasksPage.configureTaskList({ remove: [SECOND_TASK], using: 'keyboard' });
+        tasksPage.checkTaskList({ titles: [] });
+        tasksPage.checkNewTask({ isTitleFocused: true });
     });
 
     /**
@@ -99,29 +129,48 @@ describe('Tasks', () => {
      */
     it('Filters open and done tasks', TEST_TAG_REGRESSION, () => {
         // --- Step 1: Add one open task and one done task ---
-        tasksPage.addTask(FIRST_TASK);
-        tasksPage.addTask(SECOND_TASK);
-        tasksPage.toggleTask(SECOND_TASK);
+        tasksPage.addTask({ title: FIRST_TASK });
+        tasksPage.addTask({ title: SECOND_TASK });
+        tasksPage.configureTaskList({ done: { [SECOND_TASK]: true } });
 
-        // --- Step 2: Verify each filter ---
-        tasksPage.filterBy('open');
-        tasksPage.verifyTasks([FIRST_TASK]);
-        tasksPage.filterBy('done');
-        tasksPage.verifyTasks([SECOND_TASK]);
-        tasksPage.filterBy('all');
-        tasksPage.verifyTasks([FIRST_TASK, SECOND_TASK]);
+        // --- Step 2: Verify each filter; the count is of all tasks under every filter ---
+        tasksPage.configureTaskList({ filter: 'open' });
+        tasksPage.checkTaskList({ titles: [FIRST_TASK], openCount: 1, totalCount: 2 });
+        tasksPage.configureTaskList({ filter: 'done' });
+        tasksPage.checkTaskList({ titles: [SECOND_TASK], openCount: 1, totalCount: 2 });
+        tasksPage.configureTaskList({ filter: 'all' });
+        tasksPage.checkTaskList({ titles: [FIRST_TASK, SECOND_TASK] });
     });
 
     /**
-     * Test Description: Opens the page again and verifies that the task and its state were saved.
+     * Test Description: Adds a task while only done tasks are shown. It is counted, and listed under the other filters.
+     */
+    it('Adds a task that the filter in use hides', TEST_TAG_REGRESSION, () => {
+        tasksPage.configureTaskList({ filter: 'done' });
+        tasksPage.addTask({ title: FIRST_TASK });
+        tasksPage.checkTaskList({ titles: [], openCount: 1, totalCount: 1, filter: 'done' });
+
+        tasksPage.configureTaskList({ filter: 'all' });
+        tasksPage.checkTaskList({ titles: [FIRST_TASK] });
+    });
+
+    /**
+     * Test Description: Opens the page again and verifies that the tasks, their state and priority were saved, and
+     * that the filter was not.
      */
     it('Keeps tasks after the page is opened again', TEST_TAG_REGRESSION, () => {
-        tasksPage.addTask(FIRST_TASK);
-        tasksPage.toggleTask(FIRST_TASK);
-        tasksPage.verifyDone(FIRST_TASK, true);
+        tasksPage.addTask({ title: FIRST_TASK, priority: 'High' });
+        tasksPage.addTask({ title: SECOND_TASK });
+        tasksPage.configureTaskList({ done: { [FIRST_TASK]: true }, remove: [SECOND_TASK] });
+        tasksPage.configureTaskList({ filter: 'done' });
         tasksPage.open();
-        tasksPage.verifyTasks([FIRST_TASK]);
-        tasksPage.verifyDone(FIRST_TASK, true);
+        tasksPage.checkTaskList({
+            titles: [FIRST_TASK],
+            tasks: [{ title: FIRST_TASK, priority: 'High', isDone: true }],
+            openCount: 0,
+            totalCount: 1,
+            filter: 'all',
+        });
     });
 
     damagedCases.forEach(({ description, savedData, expected }) => {
@@ -130,22 +179,35 @@ describe('Tasks', () => {
          */
         it(`Opens cleanly when the saved data ${description}`, TEST_TAG_REGRESSION, () => {
             tasksPage.open({ savedData });
-            if (expected.length) tasksPage.verifyTasks(expected);
-            else tasksPage.verifyNoTasks();
-            tasksPage.addTask(FIRST_TASK);
-            tasksPage.verifyTasks([...expected, FIRST_TASK]);
+            tasksPage.checkTaskList({ titles: expected });
+            tasksPage.addTask({ title: FIRST_TASK });
+            tasksPage.checkTaskList({ titles: [...expected, FIRST_TASK] });
+        });
+    });
+
+    acceptedCases.forEach(({ description, title, listed }) => {
+        /**
+         * Test Description: Adds a task whose title is at an edge of what is allowed and verifies what is listed.
+         */
+        it(`Accepts a title that ${description}`, TEST_TAG_REGRESSION, () => {
+            tasksPage.addTask({ title });
+            tasksPage.checkTaskList({ titles: [listed], openCount: 1, totalCount: 1 });
         });
     });
 
     refusedCases.forEach(({ description, title, error }) => {
         /**
-         * Test Description: Tries to add a wrong task and verifies the message and that the list did not change.
+         * Test Description: Tries to add a wrong task and verifies the message, that the list did not change and that
+         * the form keeps what was typed. The next good task clears the message.
          */
         it(`Refuses a task when ${description}`, TEST_TAG_REGRESSION, () => {
-            tasksPage.addTask(FIRST_TASK);
-            tasksPage.addTask(title);
-            tasksPage.verifyError(error);
-            tasksPage.verifyTasks([FIRST_TASK]);
+            tasksPage.addTask({ title: FIRST_TASK });
+            tasksPage.configureNewTask({ title, priority: 'High' });
+            tasksPage.checkNewTask({ title, priority: 'High', error });
+            tasksPage.checkTaskList({ titles: [FIRST_TASK], openCount: 1, totalCount: 1 });
+
+            tasksPage.addTask({ title: SECOND_TASK });
+            tasksPage.checkTaskList({ titles: [FIRST_TASK, SECOND_TASK] });
         });
     });
 });

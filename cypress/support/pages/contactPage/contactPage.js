@@ -3,13 +3,21 @@ import { TIMEOUTS } from '@common/timeouts';
 import accessibility from '@components/accessibility/accessibility';
 import toaster from '@components/toaster/toaster';
 import { attachComponent } from '@utils/attachComponent';
+import { requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
+
+// The typed fields of the form, in order, and the name the site gives each.
+const TEXT_FIELDS = { firstName: 'first-name', lastName: 'last-name', email: 'email', message: 'message' };
+const FIELD_NAMES = { ...TEXT_FIELDS, subject: 'subject' };
 
 /**
  * The shop's contact form.
  */
 class ContactPage {
+    /**
+     * Takes on the accessibility and toaster checks.
+     */
     constructor() {
         attachComponent(this, accessibility);
         attachComponent(this, toaster);
@@ -31,44 +39,72 @@ class ContactPage {
     }
 
     /**
-     * Fills the form. Fields left out stay empty.
-     * @param {object} values - Field name to value.
-     * @param {string} [values.subject] - Text of the subject option.
+     * Fills the form, then presses Send when asked to.
+     * @param {object} config - What to fill. A field left out is left alone.
+     * @param {string} [config.firstName] - First name. An empty one empties the box.
+     * @param {string} [config.lastName] - Last name.
+     * @param {string} [config.email] - Email.
+     * @param {string} [config.subject] - Text of the subject option.
+     * @param {string} [config.message] - Message.
+     * @param {boolean} [config.submit] - True to press Send.
+     * @example
+     * contactPage.configureContactForm({ email: 'not-an-email', submit: true });
      */
-    fill({ subject, ...values }) {
-        Object.entries(values).forEach(([name, value]) => cy.get(selectors.field(name)).type(value));
-        if (subject) cy.get(selectors.field('subject')).select(subject);
+    configureContactForm(config) {
+        requireKeys(config, [...Object.keys(FIELD_NAMES), 'submit']);
+        const { subject, submit } = config;
+
+        Object.keys(TEXT_FIELDS).filter((key) => config[key] !== undefined).forEach((key) => this.#configureText(key, config[key]));
+        if (subject !== undefined) {
+            cy.get(selectors.field(FIELD_NAMES.subject)).select(subject);
+            cy.get(`${selectors.field(FIELD_NAMES.subject)} option:selected`).should('have.text', subject);
+        }
+        if (submit) cy.get(selectors.submit).click();
     }
 
     /**
-     * Presses Send.
+     * Verifies the form, and what it sent.
+     * @param {object} expected - What must be true. A value left out is not checked.
+     * @param {Object<string, string>} [expected.errors] - By field, the message it shows. No other field has one.
+     * @param {object|boolean} [expected.sent] - Values the request must hold, with the shop's confirmation shown, or
+     * false when nothing may have been sent. Needs stubSend.
+     * @example
+     * contactPage.checkContactForm({ errors: { email: 'Email format is invalid' }, sent: false });
      */
-    submit() {
-        cy.get(selectors.submit).click();
+    checkContactForm(expected) {
+        requireExpectations(expected, ['errors', 'sent']);
+        const { errors, sent } = expected;
+
+        if (errors !== undefined) this.#checkErrors(errors);
+        if (sent === false) cy.get('@send.all').should('have.length', 0);
+        else if (sent !== undefined) {
+            cy.wait('@send').its('request.body').should('deep.include', sent);
+            this.verifyMessage('Thanks for your message! We will contact you shortly.');
+        }
     }
 
     /**
-     * Verifies what was sent and the confirmation shown.
-     * @param {object} body - Values the request must hold.
+     * Replaces what one box holds.
+     * @param {string} key - Field.
+     * @param {string} value - What to type. An empty one empties the box.
      */
-    verifySent(body) {
-        cy.wait('@send').its('request.body').should('include', body);
-        this.verifyMessage('Thanks for your message! We will contact you shortly.');
-    }
+    #configureText(key, value) {
+        const field = selectors.field(FIELD_NAMES[key]);
 
-    /**
-     * Verifies that the form asked the site to send nothing.
-     */
-    verifyNotSent() {
-        cy.get('@send.all').should('have.length', 0);
+        cy.get(field).clear();
+        if (value !== '') cy.get(field).type(value);
+        cy.get(field).should('have.value', value);
     }
 
     /**
      * Verifies the errors shown, and that no other field has one.
-     * @param {object<string, string>} errors - Field name to message.
+     * @param {Object<string, string>} errors - By field, its message.
      */
-    verifyErrors(errors) {
-        Object.entries(errors).forEach(([name, message]) => cy.get(selectors.error(name)).should('be.visible').and('contain.text', message));
+    #checkErrors(errors) {
+        requireKeys(errors, Object.keys(FIELD_NAMES));
+        Object.entries(errors).forEach(([key, message]) => {
+            cy.get(selectors.error(FIELD_NAMES[key])).should('be.visible').and('contain.text', message);
+        });
         cy.get(selectors.anyError).should('have.length', Object.keys(errors).length);
     }
 }

@@ -1,6 +1,11 @@
 import { addTask, deleteTask, getTasks, toggleTask } from './taskStore.js';
 import { getTitleError } from './validation.js';
 
+/**
+ * Finds one element of the page.
+ * @param {string} name - Its data-test value.
+ * @returns {Element|null} The element.
+ */
 const find = (name) => document.querySelector(`[data-test=${name}]`);
 const form = find('task-form');
 const error = find('task-error');

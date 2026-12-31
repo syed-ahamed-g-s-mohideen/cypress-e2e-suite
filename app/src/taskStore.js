@@ -1,8 +1,23 @@
 const STORAGE_KEY = 'tasks';
 
+// Which tasks each filter lets through.
 const FILTERS = {
+    /**
+     * Lets every task through.
+     * @returns {boolean} True.
+     */
     all: () => true,
+    /**
+     * Lets the tasks through that are still to do.
+     * @param {{done: boolean}} task - A task.
+     * @returns {boolean} True when it is not done.
+     */
     open: (task) => !task.done,
+    /**
+     * Lets the finished tasks through.
+     * @param {{done: boolean}} task - A task.
+     * @returns {boolean} True when it is done.
+     */
     done: (task) => task.done,
 };
 

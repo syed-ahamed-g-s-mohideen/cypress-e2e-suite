@@ -8,7 +8,13 @@ const selectors = {
     rowCheckbox: 'input', // Ticks a task, inside its row
     rowDelete: 'button', // Deletes a task, inside its row
     count: '[data-test=task-count]', // Open tasks out of all tasks
-    filterButton: (filter) => `[data-test=filter-${filter}]`, // Filter buttons, by filter name
+    pressedFilter: '[data-filter][aria-pressed=true]', // The filter in use
+    /**
+     * Builds the selector of one filter button.
+     * @param {string} filter - 'all', 'open' or 'done'.
+     * @returns {string} The selector.
+     */
+    filterButton: (filter) => `[data-test=filter-${filter}]`,
 };
 
 export default selectors;

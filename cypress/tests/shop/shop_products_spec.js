@@ -7,6 +7,13 @@ describe('Shop: product list', () => {
         { id: 'two', name: 'Sample Two', price: 20, in_stock: false },
     ].map((product) => ({ ...product, is_location_offer: false, is_rental: false, co2_rating: 'A', product_image: { file_name: 'pliers01.avif' } }));
 
+    const sortCases = [
+        { description: 'price, lowest first', option: 'Price (Low - High)' },
+        { description: 'price, highest first', option: 'Price (High - Low)' },
+        { description: 'name, A to Z', option: 'Name (A - Z)' },
+        { description: 'name, Z to A', option: 'Name (Z - A)' },
+    ];
+
     context('Real products', () => {
         /**
          * Opens the product list before each test.
@@ -19,32 +26,42 @@ describe('Shop: product list', () => {
          * Test Description: Searches by a word and verifies that only products with that word are listed.
          */
         it('Lists only products that match a search', TEST_TAG_SMOKE, () => {
-            shopPage.search('hammer');
-            shopPage.verifyEveryName('hammer');
+            shopPage.configureProductList({ search: 'hammer' });
+            shopPage.checkProductList({ everyNameContains: 'hammer' });
         });
 
         /**
          * Test Description: Searches for a word no product has and verifies the message.
          */
         it('Says so when a search finds nothing', TEST_TAG_REGRESSION, () => {
-            shopPage.search('no-such-product');
-            shopPage.verifyNoResults();
+            shopPage.configureProductList({ search: 'no-such-product' });
+            shopPage.checkProductList({ hasNoResults: true });
         });
 
-        /**
-         * Test Description: Sorts by price and verifies that prices rise from first to last.
-         */
-        it('Sorts by price, lowest first', TEST_TAG_REGRESSION, () => {
-            shopPage.sortBy('Price (Low - High)');
-            shopPage.verifyPricesRise();
+        sortCases.forEach(({ description, option }) => {
+            /**
+             * Test Description: Sorts the list and verifies the order from each product to the next.
+             */
+            it(`Sorts by ${description}`, TEST_TAG_REGRESSION, () => {
+                shopPage.configureProductList({ sortBy: option });
+                shopPage.checkProductList({ sortedBy: option });
+            });
         });
 
         /**
          * Test Description: Ticks one category and verifies that only its products stay.
          */
         it('Filters by category', TEST_TAG_REGRESSION, () => {
-            shopPage.filterByCategory('Screwdriver');
-            shopPage.verifyEveryName('screwdriver');
+            shopPage.configureProductList({ categories: { Screwdriver: true } });
+            shopPage.checkProductList({ everyNameContains: 'screwdriver' });
+        });
+
+        /**
+         * Test Description: Ticks a category and sorts, and verifies that the list is both.
+         */
+        it('Sorts inside a category', TEST_TAG_REGRESSION, () => {
+            shopPage.configureProductList({ categories: { Screwdriver: true }, sortBy: 'Price (High - Low)' });
+            shopPage.checkProductList({ everyNameContains: 'screwdriver', sortedBy: 'Price (High - Low)' });
         });
     });
 
@@ -56,11 +73,12 @@ describe('Shop: product list', () => {
             // --- Step 1: Decide what the shop lists, so the test does not depend on today's stock ---
             shopPage.stubProducts(stubbedProducts);
             shopPage.open();
-            shopPage.verifyNames(['Sample One', 'Sample Two']);
 
-            // --- Step 2: Verify the marks ---
-            shopPage.verifyOutOfStock('Sample One', false);
-            shopPage.verifyOutOfStock('Sample Two', true);
+            // --- Step 2: Verify the list and the marks ---
+            shopPage.checkProductList({
+                names: ['Sample One', 'Sample Two'],
+                outOfStock: { 'Sample One': false, 'Sample Two': true },
+            });
         });
     });
 });

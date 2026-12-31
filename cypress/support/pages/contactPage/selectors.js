@@ -1,6 +1,16 @@
 const selectors = {
-    field: (name) => `form [data-test=${name}]`, // Form fields, by field name
-    error: (name) => `form [data-test=${name}-error]`, // Error of a field, by field name
+    /**
+     * Builds the selector of one form field.
+     * @param {string} name - Field name.
+     * @returns {string} The selector.
+     */
+    field: (name) => `form [data-test=${name}]`,
+    /**
+     * Builds the selector of one field's error.
+     * @param {string} name - Field name.
+     * @returns {string} The selector.
+     */
+    error: (name) => `form [data-test=${name}-error]`,
     anyError: 'form [data-test$=-error]', // Every error shown
     submit: '[data-test=contact-submit]', // Sends the form
 };

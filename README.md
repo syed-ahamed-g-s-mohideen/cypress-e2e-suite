@@ -49,6 +49,8 @@ cypress/
 ```
 
 - A spec never calls `cy`. It calls page objects, so a changed page is fixed in one place. A lint rule enforces it.
+- A page has one `configure...` method for each form or panel. It takes what to do as an object and leaves out what
+  is not named. `check...` methods take what is expected in the same way, and refuse an unknown or empty object.
 - A page gets shared actions from components. `attachComponent` adds a component's methods to a page and refuses two
   methods with the same name.
 - A list of cases is a named constant looped with `forEach`, as in `shop_contact_spec.js`.
@@ -67,8 +69,8 @@ The run fails when statements, branches, functions or lines fall below 95% (`.ny
 
 ## Lint
 
-ESLint checks the Cypress, SonarJS, import and formatting rules, and JSDoc: every class, method, hook and test needs a
-comment that matches its parameters.
+ESLint checks the Cypress, SonarJS, import and formatting rules, and JSDoc: every function, class, constructor,
+method, hook and test needs a comment, and every parameter and destructured option needs a description.
 
 ## Continuous integration
 
