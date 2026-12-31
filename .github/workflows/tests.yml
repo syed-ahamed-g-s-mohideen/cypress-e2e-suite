@@ -42,7 +42,7 @@ jobs:
         with:
           path: report
 
-  # Runs once GitHub Pages is on for this repository (Settings, Pages, Source: GitHub Actions).
+  # Needs GitHub Pages enabled with "GitHub Actions" as its source.
   publish-report:
     name: Publish the report
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.has_pages
@@ -59,7 +59,7 @@ jobs:
       - id: pages
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
-  # The public sites can be down or slow, which says nothing about a commit, so they run weekly or by hand.
+  # Public sites can be down, so they run weekly or by hand.
   public-sites:
     name: Public sites
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -72,7 +72,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The shop answers GitHub's servers with 403, so its specs run only from a developer machine.
+      # The shop answers GitHub's servers with 403, so its specs run locally.
       - run: npm run cy:run -- --spec "cypress/tests/files/*_spec.js,cypress/tests/records/*_spec.js,cypress/tests/accessibility/accessibility_files_spec.js,cypress/tests/accessibility/accessibility_records_spec.js"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

@@ -16,14 +16,14 @@ describe('Shop: product list', () => {
 
     context('Real products', () => {
         /**
-         * Opens the product list before each test.
+         * Opens the product list.
          */
         beforeEach('Open the shop', () => {
             shopPage.open();
         });
 
         /**
-         * Test Description: Searches by a word and verifies that only products with that word are listed.
+         * Test Description: results all match the word.
          */
         it('Lists only products that match a search', TEST_TAG_SMOKE, () => {
             shopPage.configureProductList({ search: 'hammer' });
@@ -31,7 +31,7 @@ describe('Shop: product list', () => {
         });
 
         /**
-         * Test Description: Searches for a word no product has and verifies the message.
+         * Test Description: the no-results message.
          */
         it('Says so when a search finds nothing', TEST_TAG_REGRESSION, () => {
             shopPage.configureProductList({ search: 'no-such-product' });
@@ -40,7 +40,7 @@ describe('Shop: product list', () => {
 
         sortCases.forEach(({ description, option }) => {
             /**
-             * Test Description: Sorts the list and verifies the order from each product to the next.
+             * Test Description: order across neighbouring products.
              */
             it(`Sorts by ${description}`, TEST_TAG_REGRESSION, () => {
                 shopPage.configureProductList({ sortBy: option });
@@ -49,7 +49,7 @@ describe('Shop: product list', () => {
         });
 
         /**
-         * Test Description: Ticks one category and verifies that only its products stay.
+         * Test Description: only the ticked category stays.
          */
         it('Filters by category', TEST_TAG_REGRESSION, () => {
             shopPage.configureProductList({ categories: { Screwdriver: true } });
@@ -57,7 +57,7 @@ describe('Shop: product list', () => {
         });
 
         /**
-         * Test Description: Ticks a category and sorts, and verifies that the list is both.
+         * Test Description: filter and sort together.
          */
         it('Sorts inside a category', TEST_TAG_REGRESSION, () => {
             shopPage.configureProductList({ categories: { Screwdriver: true }, sortBy: 'Price (High - Low)' });
@@ -67,13 +67,12 @@ describe('Shop: product list', () => {
 
     context('Controlled products', () => {
         /**
-         * Test Description: Makes the shop list one product in stock and one that is not, and verifies which one is marked.
+         * Test Description: only the unavailable product is marked.
          */
         it('Marks a product that is out of stock', TEST_TAG_REGRESSION, () => {
-            // --- Step 1: Decide what the shop lists, so the test does not depend on today's stock ---
+            // Stubbed so today's stock does not matter.
             shopPage.open({ products: stubbedProducts });
 
-            // --- Step 2: Verify the list and the marks ---
             shopPage.checkProductList({
                 names: ['Sample One', 'Sample Two'],
                 outOfStock: { 'Sample One': false, 'Sample Two': true },

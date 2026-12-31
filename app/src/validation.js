@@ -2,9 +2,9 @@ const MAX_TITLE_LENGTH = 40;
 
 /**
  * Checks a new task's title.
- * @param {string} title - The title, without spaces around it.
- * @param {object[]} tasks - The tasks already in the list.
- * @returns {string} What is wrong with it, or an empty string.
+ * @param {string} title - Trimmed title.
+ * @param {object[]} tasks - Listed tasks.
+ * @returns {string} Error message, or empty.
  */
 export function getTitleError(title, tasks) {
     if (!title) return 'Enter a task.';

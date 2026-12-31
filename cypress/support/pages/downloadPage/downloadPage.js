@@ -4,7 +4,7 @@ import { requireExpectations } from '@utils/options';
 import selectors from './selectors';
 
 /**
- * The page that lists uploaded files as download links.
+ * Page of download links.
  */
 class DownloadPage {
     /**
@@ -16,10 +16,10 @@ class DownloadPage {
     }
 
     /**
-     * Downloads a listed file and verifies its text.
-     * @param {object} expected - The file.
-     * @param {string} expected.fileName - Its name.
-     * @param {string} expected.contents - Its text.
+     * Downloads a file and verifies it.
+     * @param {object} expected - File.
+     * @param {string} expected.fileName - Name.
+     * @param {string} expected.contents - Text.
      * @example
      * downloadPage.checkDownload({ fileName: 'sample.txt', contents: 'Sample text' });
      */

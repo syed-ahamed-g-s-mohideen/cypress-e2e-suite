@@ -3,13 +3,13 @@ import { TIMEOUTS } from '@common/timeouts';
 import accessibility from '@components/accessibility/accessibility';
 import { attachComponent } from '@utils/attachComponent';
 import { byName, byPrice, toAmount, uniqueName } from '@utils/data';
-import { requireChoice, requireExpectations, requireKeys } from '@utils/options';
+import { applyOptions, requireChoice, requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
 
 const PRODUCTS_API = /\/products(\/search)?(\?|$)/;
 
-// What each order reads from the cards, how it compares two of them, and whether it runs backwards.
+// Card value, comparison and direction of each order.
 const ORDERS = {
     'Name (A - Z)': { read: 'productName', compare: byName, isReversed: false },
     'Name (Z - A)': { read: 'productName', compare: byName, isReversed: true },
@@ -18,7 +18,7 @@ const ORDERS = {
 };
 
 /**
- * The shop's product list, with its search, sort and filters.
+ * Product list with search, sort and filters.
  */
 class ShopPage {
     /**
@@ -29,10 +29,9 @@ class ShopPage {
     }
 
     /**
-     * Opens the product list and waits until products are shown.
-     * @param {object} [options] - How to open it.
-     * @param {Array<object>} [options.products] - Items, as the products API returns them, that the shop lists in
-     * place of its own.
+     * Opens the product list.
+     * @param {object} [options] - Settings.
+     * @param {Array<object>} [options.products] - Stubbed API products.
      */
     open({ products } = {}) {
         if (products !== undefined) this.#stubProducts(products);
@@ -41,11 +40,11 @@ class ShopPage {
     }
 
     /**
-     * Searches, sorts and filters the list. Each step waits for the list to answer.
-     * @param {object} config - What to do. A value left out is left alone.
-     * @param {string} [config.search] - Text to search the names for.
-     * @param {string} [config.sortBy] - Option text, e.g. 'Price (Low - High)'.
-     * @param {Object<string, boolean>} [config.categories] - By category name: true ticks it, false unticks it.
+     * Searches, filters and sorts.
+     * @param {object} config - Actions; omitted keys are skipped.
+     * @param {string} [config.search] - Search text.
+     * @param {string} [config.sortBy] - Option text.
+     * @param {Object<string, boolean>} [config.categories] - Ticked state by name.
      * @example
      * shopPage.configureProductList({ categories: { Screwdriver: true }, sortBy: 'Name (Z - A)' });
      */
@@ -59,8 +58,8 @@ class ShopPage {
     }
 
     /**
-     * Opens the first product that can be bought today, since the shop's stock changes, and waits for its page.
-     * @returns {Cypress.Chainable<{name: string, price: number}>} Its name and the price its card showed.
+     * Opens the first product in stock.
+     * @returns {Cypress.Chainable<{name: string, price: number}>} Name and card price.
      */
     openAvailableProduct() {
         return cy.get(selectors.card).not(`:has(${selectors.outOfStock})`).first().then(($card) => {
@@ -75,33 +74,35 @@ class ShopPage {
     }
 
     /**
-     * Verifies what the list shows.
-     * @param {object} expected - What the list must show. A value left out is not checked.
-     * @param {string[]} [expected.names] - Every product name, in order.
-     * @param {string} [expected.everyNameContains] - Text each listed name contains, in any case.
-     * @param {string} [expected.sortedBy] - Option text of the order the list must be in.
-     * @param {boolean} [expected.hasNoResults] - True when the list must say that nothing was found.
-     * @param {Object<string, boolean>} [expected.outOfStock] - By name: whether the product is marked.
+     * Verifies the list.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {string[]} [expected.names] - All names, in order.
+     * @param {string} [expected.everyNameContains] - Text in every name, any case.
+     * @param {string} [expected.sortedBy] - Order option text.
+     * @param {boolean} [expected.hasNoResults] - Whether nothing was found.
+     * @param {Object<string, boolean>} [expected.outOfStock] - Out of stock mark by name.
      * @example
      * shopPage.checkProductList({ everyNameContains: 'hammer' });
      */
     checkProductList(expected) {
         requireExpectations(expected, ['names', 'everyNameContains', 'sortedBy', 'hasNoResults', 'outOfStock']);
-        const { names, everyNameContains, sortedBy, hasNoResults, outOfStock = {} } = expected;
+        const { outOfStock = {} } = expected;
 
-        if (names !== undefined) this.#checkNames(names);
-        if (everyNameContains !== undefined) this.#checkEveryName(everyNameContains);
-        if (sortedBy !== undefined) this.#checkOrder(sortedBy);
-        if (hasNoResults !== undefined) this.#checkNoResults(hasNoResults);
+        applyOptions(this, expected, {
+            names: this.#checkNames,
+            everyNameContains: this.#checkEveryName,
+            sortedBy: this.#checkOrder,
+            hasNoResults: this.#checkNoResults,
+        });
         Object.entries(outOfStock).forEach(([name, isOut]) => {
             this.#getCard(name).find(selectors.outOfStock).should(isOut ? 'be.visible' : 'not.exist');
         });
     }
 
     /**
-     * Returns a product's card by its whole name, since one name can be part of another.
+     * Finds a card by exact name.
      * @param {string} name - Product name.
-     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The Cypress chainable object for the card.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} Card.
      */
     #getCard(name) {
         const wholeName = new RegExp(`^\\s*${Cypress._.escapeRegExp(name)}\\s*$`);
@@ -109,22 +110,22 @@ class ShopPage {
     }
 
     /**
-     * Returns the box of a category. Ask again after a change, since the list is drawn anew.
+     * Finds a category's box.
      * @param {string} name - Category name.
-     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} Fresh box.
      */
     #getCategoryBox(name) {
         return cy.contains(selectors.categoryLabel, name).find(selectors.categoryCheckbox);
     }
 
     /**
-     * Makes the shop list the given products. Takes effect for pages opened afterwards.
-     * @param {Array<object>} products - Items as the products API returns them.
+     * Stubs the product list for later visits.
+     * @param {Array<object>} products - API products.
      */
     #stubProducts(products) {
         const { length } = products;
         const body = { current_page: 1, data: products, from: 1, last_page: 1, per_page: 9, to: length, total: length };
-        // The shop asks with the QUERY method. The browser's own permission request goes to the site as usual.
+        // The shop uses the QUERY method; let the preflight through.
         cy.intercept(PRODUCTS_API, (request) => {
             if (request.method === 'OPTIONS') request.continue();
             else request.reply({ statusCode: 200, body });
@@ -132,8 +133,8 @@ class ShopPage {
     }
 
     /**
-     * Searches the products by name and waits for the list the shop sends for it.
-     * @param {string} text - The search text.
+     * Searches and awaits the results.
+     * @param {string} text - Search text.
      */
     #configureSearch(text) {
         cy.get(selectors.search.input).clear();
@@ -143,7 +144,7 @@ class ShopPage {
     }
 
     /**
-     * Picks an order and waits for the list the shop sends for it.
+     * Sorts and awaits the results.
      * @param {string} option - Option text.
      */
     #configureSort(option) {
@@ -153,9 +154,9 @@ class ShopPage {
     }
 
     /**
-     * Ticks or unticks a category and waits for the list the shop sends for it.
+     * Sets a category and awaits the results.
      * @param {string} name - Category name.
-     * @param {boolean} isTicked - Whether it must end up ticked.
+     * @param {boolean} isTicked - Target state.
      */
     #configureCategory(name, isTicked) {
         this.#getCategoryBox(name).then(($checkbox) => {
@@ -165,8 +166,8 @@ class ShopPage {
     }
 
     /**
-     * Does something that makes the shop ask for products, and waits until the answer is listed.
-     * @param {() => void} action - What to do.
+     * Runs an action and awaits the redrawn list.
+     * @param {() => void} action - Triggers the request.
      */
     #waitForProducts(action) {
         const alias = uniqueName('products');
@@ -175,14 +176,14 @@ class ShopPage {
             if (request.method !== 'OPTIONS') request.alias = alias;
         });
         action();
-        // The list is drawn after the answer arrives, so wait until it holds as many products as the answer.
+        // The list redraws after the response.
         cy.wait(`@${alias}`).its('response.body.data').then((products) => {
             cy.get(selectors.card).should('have.length', products.length);
         });
     }
 
     /**
-     * Verifies the products listed, in order.
+     * Verifies names in order.
      * @param {string[]} names - Expected names.
      */
     #checkNames(names) {
@@ -192,8 +193,8 @@ class ShopPage {
     }
 
     /**
-     * Verifies that products are listed and each name contains a text.
-     * @param {string} text - The text, in any case.
+     * Verifies every name holds a text.
+     * @param {string} text - Any case.
      */
     #checkEveryName(text) {
         cy.get(selectors.productName).should(($names) => {
@@ -205,8 +206,8 @@ class ShopPage {
     }
 
     /**
-     * Verifies that the list is in an order, from one product to the next.
-     * @param {string} option - Option text of the order.
+     * Verifies the sort order.
+     * @param {string} option - Order option text.
      */
     #checkOrder(option) {
         requireChoice('sortedBy', option, Object.keys(ORDERS));
@@ -221,8 +222,8 @@ class ShopPage {
     }
 
     /**
-     * Verifies whether the list says that nothing was found.
-     * @param {boolean} hasNoResults - True when it must say so and list nothing, false when it must list products.
+     * Verifies the no-results message.
+     * @param {boolean} hasNoResults - Expected state.
      */
     #checkNoResults(hasNoResults) {
         if (hasNoResults) {

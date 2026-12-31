@@ -1,23 +1,23 @@
 import toaster from '@components/toaster/toaster';
 import { attachComponent } from '@utils/attachComponent';
 import { toAmount } from '@utils/data';
-import { requireExpectations, requireKeys } from '@utils/options';
+import { applyOptions, requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
 
 /**
- * The shopping cart. The suite never goes past it to the payment steps.
+ * The cart, up to but not including payment.
  */
 class CartPage {
     /**
-     * Takes on the toaster check.
+     * Adds the toaster check.
      */
     constructor() {
         attachComponent(this, toaster);
     }
 
     /**
-     * Opens the cart from the page header.
+     * Opens the cart from the header.
      */
     open() {
         cy.get(selectors.link).click();
@@ -25,10 +25,10 @@ class CartPage {
     }
 
     /**
-     * Changes quantities and removes products. Each step waits for the cart to show it.
-     * @param {object} config - What to do. A value left out is left alone.
-     * @param {Object<string, number>} [config.quantities] - By product name: how many pieces.
-     * @param {string[]} [config.remove] - Names of the products to take out.
+     * Changes quantities and removes products.
+     * @param {object} config - Changes; omitted keys are skipped.
+     * @param {Object<string, number>} [config.quantities] - Pieces by product name.
+     * @param {string[]} [config.remove] - Product names.
      * @example
      * cartPage.configureCart({ quantities: { 'Claw Hammer': 5 } });
      */
@@ -44,36 +44,41 @@ class CartPage {
     }
 
     /**
-     * Verifies what the cart holds.
-     * @param {object} expected - What the cart must show. A value left out is not checked.
-     * @param {Array<{name: string, quantity: number, price: number}>} [expected.lines] - Every line of the cart, in
-     * order, with the price of one piece. The total must be their sum.
-     * @param {number} [expected.count] - Number of pieces shown on the cart link.
-     * @param {boolean} [expected.isEmpty] - True when the cart must hold nothing, false when it must hold a line.
+     * Verifies the cart.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {Array<{name: string, quantity: number, price: number}>} [expected.lines] - All lines with unit prices;
+     *     the total must match.
+     * @param {number} [expected.count] - Pieces on the cart link.
+     * @param {boolean} [expected.isEmpty] - Whether it is empty.
      * @example
      * cartPage.checkCart({ lines: [{ name: 'Claw Hammer', quantity: 2, price: 11.48 }], count: 2 });
      */
     checkCart(expected) {
         requireExpectations(expected, ['lines', 'count', 'isEmpty']);
-        const { lines, count, isEmpty } = expected;
 
-        if (count !== undefined) cy.get(selectors.count).should('have.text', String(count));
-        if (lines !== undefined) this.#checkLines(lines);
-        if (isEmpty !== undefined) this.#checkEmpty(isEmpty);
+        applyOptions(this, expected, { count: this.#checkPieces, lines: this.#checkLines, isEmpty: this.#checkEmpty });
     }
 
     /**
-     * Returns the quantity box of a line. Ask again after a change, since the cart is drawn anew.
+     * Verifies the count on the cart link.
+     * @param {number} count - Pieces.
+     */
+    #checkPieces(count) {
+        cy.get(selectors.count).should('have.text', String(count));
+    }
+
+    /**
+     * Finds a line's quantity box.
      * @param {string} name - Product name.
-     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The box.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} Fresh box.
      */
     #getQuantityBox(name) {
         return cy.contains(selectors.lines, name).find(selectors.quantity);
     }
 
     /**
-     * Verifies whether the cart holds anything.
-     * @param {boolean} isEmpty - True when it must say that it is empty, false when it must list a line.
+     * Verifies whether the cart is empty.
+     * @param {boolean} isEmpty - Expected state.
      */
     #checkEmpty(isEmpty) {
         if (isEmpty) {
@@ -85,9 +90,9 @@ class CartPage {
     }
 
     /**
-     * Types a quantity into one line and leaves the box, which saves it.
+     * Saves a line's quantity.
      * @param {string} name - Product name.
-     * @param {number} quantity - How many pieces.
+     * @param {number} quantity - Pieces.
      */
     #configureQuantity(name, quantity) {
         this.#getQuantityBox(name).clear();
@@ -98,8 +103,8 @@ class CartPage {
     }
 
     /**
-     * Verifies every line and that the total is their sum.
-     * @param {Array<{name: string, quantity: number, price: number}>} lines - The expected lines, in order.
+     * Verifies the lines and total.
+     * @param {Array<{name: string, quantity: number, price: number}>} lines - Expected lines.
      */
     #checkLines(lines) {
         let total = 0;

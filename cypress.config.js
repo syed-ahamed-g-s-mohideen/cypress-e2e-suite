@@ -23,18 +23,18 @@ export default defineConfig({
     e2e: {
         specPattern: 'cypress/tests/**/*_spec.js',
         /**
-         * Adds the bundler, the log task, coverage and test tags to a run.
-         * @param {Cypress.PluginEvents} on - Registers what runs in Node.
-         * @param {Cypress.PluginConfigOptions} config - The resolved configuration.
-         * @returns {Cypress.PluginConfigOptions} The configuration, with what the plugins changed.
+         * Sets up bundling, logging, coverage and tags.
+         * @param {Cypress.PluginEvents} on - Event registrar.
+         * @param {Cypress.PluginConfigOptions} config - Resolved configuration.
+         * @returns {Cypress.PluginConfigOptions} Updated configuration.
          */
         setupNodeEvents(on, config) {
             on('file:preprocessor', createBundler({ tsconfig: 'jsconfig.json' }));
             on('task', {
                 /**
-                 * Prints a message in the terminal that runs Cypress.
-                 * @param {string} message - What to print.
-                 * @returns {null} Cypress needs a value from a task.
+                 * Prints to the runner's terminal.
+                 * @param {string} message - Text.
+                 * @returns {null} Null, as a task must return a value.
                  */
                 log(message) {
                     console.log(message);

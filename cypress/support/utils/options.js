@@ -1,8 +1,8 @@
 /**
- * Refuses an option value a method does not know.
+ * Rejects an unknown option value.
  * @param {string} option - Name of the option.
- * @param {string} value - What was given.
- * @param {string[]} choices - What the method accepts.
+ * @param {string} value - Given value.
+ * @param {string[]} choices - Allowed values.
  */
 export function requireChoice(option, value, choices) {
     if (!choices.includes(value)) {
@@ -11,18 +11,30 @@ export function requireChoice(option, value, choices) {
 }
 
 /**
- * Refuses an options object with a key the method does not know, which would otherwise be ignored in silence.
- * @param {object} options - What the method was given.
- * @param {string[]} keys - The keys it knows.
+ * Rejects unknown option keys.
+ * @param {object} options - Options given.
+ * @param {string[]} keys - Known keys.
  */
 export function requireKeys(options, keys) {
     Object.keys(options).forEach((key) => requireChoice('option', key, keys));
 }
 
 /**
- * Refuses an expectation with an unknown key or nothing in it, which would pass without checking anything.
- * @param {object} expected - What a check method was given.
- * @param {string[]} keys - The keys it can check.
+ * Calls the method of every given option, in table order.
+ * @param {object} page - Owner of the methods.
+ * @param {object} options - Options given.
+ * @param {object} actions - Method by option name.
+ */
+export function applyOptions(page, options, actions) {
+    Object.entries(actions)
+        .filter(([name]) => options[name] !== undefined)
+        .forEach(([name, action]) => action.call(page, options[name]));
+}
+
+/**
+ * Rejects empty or unknown expectations.
+ * @param {object} expected - Expectations given.
+ * @param {string[]} keys - Known keys.
  */
 export function requireExpectations(expected, keys) {
     requireKeys(expected, keys);

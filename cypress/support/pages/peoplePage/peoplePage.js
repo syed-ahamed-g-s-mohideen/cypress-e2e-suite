@@ -6,11 +6,11 @@ import { attachComponent } from '@utils/attachComponent';
 import selectors from './selectors';
 
 /**
- * A page with a table that sorts by its headers.
+ * Page with sortable tables.
  */
 class PeoplePage {
     /**
-     * Takes on the table of people and the accessibility check.
+     * Adds the table and accessibility check.
      */
     constructor() {
         this.table = new Table(selectors.table);

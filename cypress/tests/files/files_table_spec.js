@@ -2,7 +2,7 @@ import peoplePage from '@pages/peoplePage/peoplePage';
 import { TEST_TAG_REGRESSION } from '@utils/tags';
 
 describe('Files: sortable table', () => {
-    // One whole row, to verify that sorting moves rows and not single cells.
+    // A whole row shows that sorting moves rows, not cells.
     const SMITH = ['Smith', 'John', 'jsmith@gmail.com', '$50.00'];
 
     const sortCases = [
@@ -17,7 +17,7 @@ describe('Files: sortable table', () => {
 
     sortCases.forEach(({ column, rising }) => {
         /**
-         * Test Description: Sorts by a column both ways and verifies the order, and that rows stay whole.
+         * Test Description: both directions, with rows kept whole.
          */
         it(`Sorts by ${column} both ways`, TEST_TAG_REGRESSION, () => {
             peoplePage.open();
@@ -29,7 +29,7 @@ describe('Files: sortable table', () => {
     });
 
     /**
-     * Test Description: Sorts from the highest first, then back to the lowest first.
+     * Test Description: descending first, then ascending.
      */
     it('Sorts descending first and ascending again', TEST_TAG_REGRESSION, () => {
         peoplePage.open();

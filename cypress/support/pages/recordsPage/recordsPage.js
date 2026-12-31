@@ -7,7 +7,7 @@ import { requireChoice, requireExpectations, requireKeys } from '@utils/options'
 
 import selectors from './selectors';
 
-// The fields of a record, in the order of the form, and the id the site gives each.
+// Form keys to field ids, in form order.
 const FIELD_IDS = {
     firstName: 'firstName',
     lastName: 'lastName',
@@ -21,12 +21,11 @@ const COLUMNS = ['firstName', 'lastName', 'age', 'email', 'salary', 'department'
 const PROCEED = ['submit', 'close', 'escape', 'none'];
 
 /**
- * A list of records that can be added, edited, deleted and searched. The site keeps them in the page
- * only, so each test starts from the same list.
+ * Records table; the site resets it on reload.
  */
 class RecordsPage {
     /**
-     * Takes on the table of records and the accessibility check.
+     * Adds the table and accessibility check.
      */
     constructor() {
         this.table = new Table(selectors.table);
@@ -34,7 +33,7 @@ class RecordsPage {
     }
 
     /**
-     * Opens the list and waits until it can be used.
+     * Opens the list.
      */
     open() {
         cy.visit(`${SITES.records}/webtables`);
@@ -42,18 +41,16 @@ class RecordsPage {
     }
 
     /**
-     * Opens the form when asked, replaces what the named fields hold, then saves or leaves it. A field takes no
-     * more than its own limit of characters.
-     * @param {object} config - What to fill. A field left out is left alone.
-     * @param {string} [config.openFor] - 'new' to open the form of a new record, or the email of the record to edit.
-     * The open form is used when left out.
-     * @param {string} [config.firstName] - First name. An empty one empties the field.
+     * Opens, fills and closes the record form.
+     * @param {object} config - Actions; omitted keys are skipped.
+     * @param {string} [config.openFor] - 'new' or a record's email; else the open form.
+     * @param {string} [config.firstName] - Empty clears the field.
      * @param {string} [config.lastName] - Last name.
      * @param {string} [config.email] - Email.
      * @param {string} [config.age] - Age.
      * @param {string} [config.salary] - Salary.
      * @param {string} [config.department] - Department.
-     * @param {string} [config.proceed] - 'submit', 'close' with the cross, 'escape' with the key, or 'none' (default).
+     * @param {string} [config.proceed] - 'submit', 'close', 'escape' or 'none' (default).
      * @example
      * recordsPage.configureRecordForm({ salary: '6500', proceed: 'submit' });
      */
@@ -64,15 +61,24 @@ class RecordsPage {
 
         if (openFor !== undefined) this.#openForm(openFor);
         FIELDS.filter((name) => config[name] !== undefined).forEach((name) => this.#configureField(name, config[name]));
-        if (proceed === 'submit') cy.get(selectors.form.submit).click();
-        if (proceed === 'close') cy.get(selectors.form.close).click();
-        if (proceed === 'escape') cy.get('body').type('{esc}');
-        if (proceed === 'close' || proceed === 'escape') cy.get(selectors.form.modal).should('not.exist');
+        switch (proceed) {
+            case 'submit':
+                cy.get(selectors.form.submit).click();
+                break;
+            case 'close':
+                cy.get(selectors.form.close).click();
+                cy.get(selectors.form.modal).should('not.exist');
+                break;
+            case 'escape':
+                cy.get('body').type('{esc}');
+                cy.get(selectors.form.modal).should('not.exist');
+                break;
+        }
     }
 
     /**
-     * Adds a record the form is meant to accept, and waits until it is listed.
-     * @param {object} record - Every field of the record.
+     * Adds a valid record.
+     * @param {object} record - All fields.
      * @param {string} record.firstName - First name.
      * @param {string} record.lastName - Last name.
      * @param {string} record.email - Email.
@@ -87,9 +93,9 @@ class RecordsPage {
     }
 
     /**
-     * Changes some fields of a listed record and waits for the form to close.
-     * @param {string} email - Email that finds the record.
-     * @param {object} changes - Fields to change, named as in addRecord.
+     * Edits and saves a record.
+     * @param {string} email - Record's email.
+     * @param {object} changes - Fields to change.
      */
     editRecord(email, changes) {
         this.configureRecordForm({ openFor: email, ...changes, proceed: 'submit' });
@@ -97,10 +103,10 @@ class RecordsPage {
     }
 
     /**
-     * Works the list: searches it, then deletes records.
-     * @param {object} config - What to do. A value left out is left alone.
-     * @param {string} [config.search] - Text to search for. An empty one clears the search.
-     * @param {string[]} [config.remove] - Emails of the records to delete.
+     * Searches and deletes records.
+     * @param {object} config - Actions; omitted keys are skipped.
+     * @param {string} [config.search] - Empty clears.
+     * @param {string[]} [config.remove] - Emails to delete.
      * @example
      * recordsPage.configureRecordList({ search: 'Insurance' });
      */
@@ -116,13 +122,12 @@ class RecordsPage {
     }
 
     /**
-     * Verifies which records are listed, and what they hold.
-     * @param {object} expected - What the list must show. A value left out is not checked.
-     * @param {number} [expected.count] - Number of records listed.
-     * @param {string[]} [expected.listed] - Cell texts that must be in the list, such as emails.
-     * @param {string[]} [expected.notListed] - Cell texts that must not be in the list.
-     * @param {object[]} [expected.records] - Records with every field, named as in addRecord, that must each fill
-     * one row.
+     * Verifies the listed records.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {number} [expected.count] - Rows.
+     * @param {string[]} [expected.listed] - Required cell texts.
+     * @param {string[]} [expected.notListed] - Forbidden cell texts.
+     * @param {object[]} [expected.records] - Full records, one row each.
      * @example
      * recordsPage.checkRecordList({ count: 1, listed: ['alden@example.com'] });
      */
@@ -138,11 +143,11 @@ class RecordsPage {
     }
 
     /**
-     * Verifies the form of a record.
-     * @param {object} expected - What the form must show. A value left out is not checked.
-     * @param {boolean} [expected.isOpen] - Whether the form is on screen.
-     * @param {object} [expected.values] - Content of fields, named as in addRecord.
-     * @param {string[]} [expected.refused] - Every field the form refused after Submit, in the order of the form.
+     * Verifies the record form.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {boolean} [expected.isOpen] - Visibility.
+     * @param {object} [expected.values] - Field contents.
+     * @param {string[]} [expected.refused] - All refused fields, in form order.
      * @example
      * recordsPage.checkRecordForm({ refused: ['email'] });
      */
@@ -159,17 +164,17 @@ class RecordsPage {
     }
 
     /**
-     * Returns the row that holds a value.
-     * @param {string} value - Text of any cell in the row.
-     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The row.
+     * Finds a row by cell text.
+     * @param {string} value - Cell text.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} Row.
      */
     #getRow(value) {
         return cy.contains(selectors.rows, value);
     }
 
     /**
-     * Opens the form and waits for it.
-     * @param {string} openFor - 'new', or the email of the record to edit.
+     * Opens the form.
+     * @param {string} openFor - 'new' or an email.
      */
     #openForm(openFor) {
         if (openFor === 'new') cy.get(selectors.add).click();
@@ -178,9 +183,9 @@ class RecordsPage {
     }
 
     /**
-     * Replaces what one field holds, and verifies that it took what its length limit allows.
-     * @param {string} name - Field name.
-     * @param {string} value - What to type. An empty one empties the field.
+     * Replaces a field's text, allowing for its length limit.
+     * @param {string} name - Field.
+     * @param {string} value - Empty clears.
      */
     #configureField(name, value) {
         const field = selectors.form.field(FIELD_IDS[name]);
@@ -195,7 +200,7 @@ class RecordsPage {
 
     /**
      * Searches the list.
-     * @param {string} text - The search text. An empty one clears the search.
+     * @param {string} text - Empty clears.
      */
     #configureSearch(text) {
         cy.get(selectors.search).clear();
@@ -204,8 +209,8 @@ class RecordsPage {
     }
 
     /**
-     * Verifies that the form was checked, stayed open, and which fields it refuses.
-     * @param {string[]} names - Field names, in the order of the form.
+     * Verifies a refused, still open form.
+     * @param {string[]} names - Refused fields, in form order.
      */
     #checkRefused(names) {
         cy.get(selectors.form.modal).should('be.visible');

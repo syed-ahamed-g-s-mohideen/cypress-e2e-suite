@@ -43,14 +43,14 @@ describe('Shop: contact form', () => {
     ];
 
     /**
-     * Keeps messages from reaching the site and opens the form before each test.
+     * Opens the form with sending stubbed.
      */
     beforeEach('Open the form', () => {
         contactPage.open({ stubSend: true });
     });
 
     /**
-     * Test Description: Sends a complete message and verifies what the form sent and the confirmation.
+     * Test Description: request values and confirmation.
      */
     it('Sends a complete message', TEST_TAG_SMOKE, () => {
         contactPage.configureContactForm({ ...message, submit: true });
@@ -60,7 +60,7 @@ describe('Shop: contact form', () => {
     });
 
     /**
-     * Test Description: Sends a message of exactly the shortest length the form accepts.
+     * Test Description: the shortest accepted message.
      */
     it('Sends a message of exactly 50 characters', TEST_TAG_REGRESSION, () => {
         const shortest = 'a'.repeat(50);
@@ -71,7 +71,7 @@ describe('Shop: contact form', () => {
 
     refusedCases.forEach(({ description, values, errors }) => {
         /**
-         * Test Description: Submits a message with a mistake and verifies that only the wrong fields show an error.
+         * Test Description: only the wrong fields show errors.
          */
         it(`Refuses to send when ${description}`, TEST_TAG_REGRESSION, () => {
             contactPage.configureContactForm({ ...values, submit: true });

@@ -7,7 +7,7 @@ import { requireExpectations, requireKeys } from '@utils/options';
 
 import selectors from './selectors';
 
-// The typed fields of the form, in order, and the name the site gives each.
+// Form keys to site field names, in form order.
 const TEXT_FIELDS = { firstName: 'first-name', lastName: 'last-name', email: 'email', message: 'message' };
 const FIELD_NAMES = { ...TEXT_FIELDS, subject: 'subject' };
 
@@ -24,28 +24,27 @@ class ContactPage {
     }
 
     /**
-     * Opens the form and waits until it checks what a visitor must fill in.
-     * @param {object} [options] - How to open it.
-     * @param {boolean} [options.stubSend] - True to answer the send request in the browser, so no message reaches
-     * the site.
+     * Opens the form once validation is ready.
+     * @param {object} [options] - Settings.
+     * @param {boolean} [options.stubSend] - Answers the send request in the browser.
      */
     open({ stubSend = false } = {}) {
         if (stubSend) this.#stubSend();
         cy.visit(`${SITES.shop}/contact`);
         cy.get(selectors.submit, { timeout: TIMEOUTS.pageReady }).should('be.visible');
-        // The site makes the names required only once it knows that nobody is signed in. Until then it sends without.
+        // Names become required only after the site sees no sign-in; earlier sends skip them.
         cy.get(selectors.field(FIELD_NAMES.firstName)).should('have.class', 'ng-invalid');
     }
 
     /**
-     * Fills the form, then presses Send when asked to.
-     * @param {object} config - What to fill. A field left out is left alone.
-     * @param {string} [config.firstName] - First name. An empty one empties the box.
+     * Fills the form and optionally sends it.
+     * @param {object} config - Values; omitted keys are skipped.
+     * @param {string} [config.firstName] - Empty clears the box.
      * @param {string} [config.lastName] - Last name.
      * @param {string} [config.email] - Email.
-     * @param {string} [config.subject] - Text of the subject option.
+     * @param {string} [config.subject] - Option text.
      * @param {string} [config.message] - Message.
-     * @param {boolean} [config.submit] - True to press Send.
+     * @param {boolean} [config.submit] - Presses Send.
      * @example
      * contactPage.configureContactForm({ email: 'not-an-email', submit: true });
      */
@@ -64,11 +63,10 @@ class ContactPage {
     }
 
     /**
-     * Verifies the form, and what it sent.
-     * @param {object} expected - What must be true. A value left out is not checked.
-     * @param {Object<string, string>} [expected.errors] - By field, the message it shows. No other field has one.
-     * @param {object|boolean} [expected.sent] - Values the request must hold, with the shop's confirmation shown, or
-     * false when nothing may have been sent. Needs a form opened with stubSend.
+     * Verifies errors and what was sent.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {Object<string, string>} [expected.errors] - Messages by field, and no others.
+     * @param {object|boolean} [expected.sent] - Request values, or false for nothing sent; needs stubSend.
      * @example
      * contactPage.checkContactForm({ errors: { email: 'Email format is invalid' }, sent: false });
      */
@@ -77,15 +75,20 @@ class ContactPage {
         const { errors, sent } = expected;
 
         if (errors !== undefined) this.#checkErrors(errors);
-        if (sent === false) cy.get('@send.all').should('have.length', 0);
-        else if (sent !== undefined) {
-            cy.wait('@send').its('request.body').should('deep.include', sent);
-            this.verifyMessage('Thanks for your message! We will contact you shortly.');
+        switch (sent) {
+            case undefined:
+                break;
+            case false:
+                cy.get('@send.all').should('have.length', 0);
+                break;
+            default:
+                cy.wait('@send').its('request.body').should('deep.include', sent);
+                this.verifyMessage('Thanks for your message! We will contact you shortly.');
         }
     }
 
     /**
-     * Answers the send request in the browser, under the alias "send".
+     * Stubs the send request as "send".
      */
     #stubSend() {
         cy.intercept('POST', '**/messages', (request) => {
@@ -94,9 +97,9 @@ class ContactPage {
     }
 
     /**
-     * Replaces what one box holds.
+     * Replaces a box's text.
      * @param {string} key - Field.
-     * @param {string} value - What to type. An empty one empties the box.
+     * @param {string} value - Empty clears.
      */
     #configureText(key, value) {
         const field = selectors.field(FIELD_NAMES[key]);
@@ -107,8 +110,8 @@ class ContactPage {
     }
 
     /**
-     * Verifies the errors shown, and that no other field has one.
-     * @param {Object<string, string>} errors - By field, its message.
+     * Verifies exactly these errors.
+     * @param {Object<string, string>} errors - Messages by field.
      */
     #checkErrors(errors) {
         requireKeys(errors, Object.keys(FIELD_NAMES));

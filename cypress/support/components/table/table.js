@@ -3,21 +3,20 @@ import { requireChoice, requireExpectations } from '@utils/options';
 import selectors from './selectors';
 
 /**
- * A plain HTML table. Each page creates its own with the selector of the table it shows.
+ * A sortable HTML table.
  */
 class Table {
     /**
-     * Points the component at one table.
-     * @param {string} root - Selector of the table element.
+     * Binds the component to a table.
+     * @param {string} root - Table selector.
      */
     constructor(root) {
         this.root = root;
     }
 
     /**
-     * Sorts the table by one column, clicking its header as often as the direction needs, and waits for the header
-     * to show it.
-     * @param {object} config - What to sort.
+     * Sorts by a column.
+     * @param {object} config - Sort settings.
      * @param {string} config.column - Header text.
      * @param {string} [config.direction] - 'ascending' (default) or 'descending'.
      * @example
@@ -27,20 +26,19 @@ class Table {
         requireChoice('direction', direction, Object.keys(selectors.sorted));
         const wanted = selectors.sorted[direction];
 
-        // A header goes unsorted, ascending, descending, ascending: two clicks reach either direction.
+        // Two clicks reach either direction.
         this.#clickUntilSorted(column, wanted, 2);
         this.#getHeader(column).should('have.class', wanted);
     }
 
     /**
-     * Verifies what the table holds.
-     * @param {object} expected - What the table must show. A value left out is not checked.
-     * @param {number} [expected.rowCount] - Number of rows under the headers.
-     * @param {Object<string, string[]>} [expected.columns] - By header text: the cells of the column, top to bottom.
-     * @param {string[][]} [expected.rows] - Rows that must be there, each as the text of its first cells, left to
-     * right.
-     * @param {string[]} [expected.listed] - Cell texts that must be in a row.
-     * @param {string[]} [expected.absent] - Texts that no row may hold.
+     * Verifies the table.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {number} [expected.rowCount] - Body rows.
+     * @param {Object<string, string[]>} [expected.columns] - Cells by header.
+     * @param {string[][]} [expected.rows] - Leading cells of required rows.
+     * @param {string[]} [expected.listed] - Cell texts required.
+     * @param {string[]} [expected.absent] - Cell texts forbidden.
      * @example
      * table.checkTable({ columns: { Due: ['$50.00', '$100.00'] }, rows: [['Smith', 'John']] });
      */
@@ -57,19 +55,19 @@ class Table {
     }
 
     /**
-     * Returns the header of a column.
+     * Finds a column header.
      * @param {string} column - Header text.
-     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The header cell.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} Header cell.
      */
     #getHeader(column) {
         return cy.contains(`${this.root} ${selectors.headers}`, column);
     }
 
     /**
-     * Clicks a header until it shows a direction, or no click is left.
+     * Clicks a header until sorted.
      * @param {string} column - Header text.
-     * @param {string} wanted - Class the header carries when sorted that way.
-     * @param {number} clicksLeft - Clicks still allowed.
+     * @param {string} wanted - Class of the direction.
+     * @param {number} clicksLeft - Click budget.
      */
     #clickUntilSorted(column, wanted, clicksLeft) {
         this.#getHeader(column).then(($header) => {
@@ -80,8 +78,8 @@ class Table {
     }
 
     /**
-     * Verifies that one row starts with the given cells.
-     * @param {string[]} cells - Expected text of the first cells, left to right.
+     * Verifies a row by its leading cells.
+     * @param {string[]} cells - Cell texts.
      */
     #checkRow(cells) {
         cy.get(`${this.root} ${selectors.rows}`).should(($rows) => {
@@ -93,9 +91,9 @@ class Table {
     }
 
     /**
-     * Verifies one column from top to bottom.
+     * Verifies a column.
      * @param {string} column - Header text.
-     * @param {string[]} values - Expected cell texts in order.
+     * @param {string[]} values - Texts, top to bottom.
      */
     #checkColumn(column, values) {
         cy.get(this.root).should(($table) => {

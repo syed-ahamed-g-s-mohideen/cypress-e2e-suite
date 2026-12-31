@@ -5,7 +5,7 @@ import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 
 describe('Shop: cart', () => {
     /**
-     * Opens the page of a product that is in stock before each test.
+     * Opens a product in stock.
      */
     beforeEach('Open a product', function () {
         shopPage.open();
@@ -16,24 +16,22 @@ describe('Shop: cart', () => {
     });
 
     /**
-     * Test Description: Adds two pieces of a product, verifies the amounts in the cart, then removes it.
+     * Test Description: amounts and removal.
      */
     it('Adds a product, counts it and removes it', TEST_TAG_SMOKE, function () {
         const { name, price } = this.product;
 
-        // --- Step 1: Add two pieces and verify the cart ---
         productPage.configureProduct({ quantity: 2, addToCart: true });
         cartPage.checkCart({ count: 2 });
         cartPage.open();
         cartPage.checkCart({ lines: [{ name, quantity: 2, price }], isEmpty: false });
 
-        // --- Step 2: Remove it ---
         cartPage.configureCart({ remove: [name] });
         cartPage.checkCart({ isEmpty: true });
     });
 
     /**
-     * Test Description: Changes the number of pieces in the cart and verifies the amounts follow.
+     * Test Description: amounts follow the quantity.
      */
     it('Works out the amounts again when the quantity changes', TEST_TAG_REGRESSION, function () {
         const { name, price } = this.product;
@@ -47,7 +45,7 @@ describe('Shop: cart', () => {
     });
 
     /**
-     * Test Description: Presses minus at one piece and verifies that the quantity stays at one.
+     * Test Description: minus stops at one.
      */
     it('Never goes below one piece', TEST_TAG_REGRESSION, function () {
         productPage.checkProduct({ name: this.product.name, quantity: 1 });

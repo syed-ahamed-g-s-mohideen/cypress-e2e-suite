@@ -12,7 +12,7 @@ import { SITES } from '../support/common/sites.js';
 const ATTEMPTS_DIR = 'cypress/attempts';
 const OUTPUT_DIRS = [ATTEMPTS_DIR, 'cypress/results', 'cypress/screenshots', '.nyc_output', 'coverage'];
 const SPEC_PATTERN = 'cypress/tests/**/*_spec.js';
-// Every spec of the app in this repository. One start keeps the reports of all of them.
+// One start keeps every report.
 const COVERAGE_SPECS = 'cypress/tests/tasks/*_spec.js,cypress/tests/accessibility/accessibility_tasks_spec.js';
 
 const { values } = parseArgs({
@@ -27,8 +27,8 @@ const { values } = parseArgs({
 });
 
 /**
- * Moves the finished attempt's reports and screenshots aside, since Cypress deletes them before the next run.
- * @param {number} attempt - Its number, 0 for the first run.
+ * Saves an attempt's reports before Cypress deletes them.
+ * @param {number} attempt - 0 for the first run.
  */
 function keepEvidence(attempt) {
     const target = `${ATTEMPTS_DIR}/attempt-${attempt}`;
@@ -39,9 +39,9 @@ function keepEvidence(attempt) {
 }
 
 /**
- * Lists the specs that hold a test with one of the tags, so the others are never opened.
- * @param {string} tags - Tags separated by spaces, e.g. `@smoke @regression`.
- * @returns {string} Spec paths separated by commas.
+ * Lists specs holding one of the tags.
+ * @param {string} tags - Space separated, e.g. `@smoke @regression`.
+ * @returns {string} Comma separated paths.
  */
 function specsWithTag(tags) {
     const requested = tags.trim().split(/\s+/).filter(Boolean);
@@ -56,8 +56,9 @@ function specsWithTag(tags) {
 
 /**
  * Runs Cypress once.
- * @param {string} [spec] - Specs to run, separated by commas. Every spec when left out.
- * @returns {Promise<{tests: number, passed: number, specs: string[], cases: Array<{spec: string, title: string, state: string, ms: number}>, failed: Array<{spec: string, error: string}>}>} How many tests ran and passed, the specs run, each test, and the specs that failed.
+ * @param {string} [spec] - Comma separated specs; all when omitted.
+ * @returns {Promise<{tests: number, passed: number, specs: string[], cases: Array<{spec: string, title: string, state:
+ *     string, ms: number}>, failed: Array<{spec: string, error: string}>}>} Counts, cases and failures.
  */
 async function runOnce(spec) {
     const results = await cypress.run({ browser: 'chrome', spec, expose: values.tag ? { grepTags: values.tag } : {} });
@@ -80,8 +81,8 @@ async function runOnce(spec) {
 }
 
 /**
- * Chooses the specs of this run.
- * @returns {string|undefined} Spec paths separated by commas, or undefined for every spec.
+ * Chooses the specs to run.
+ * @returns {string|undefined} Comma separated paths, or undefined for all.
  */
 function chooseSpecs() {
     if (values.spec) return values.spec;
@@ -90,17 +91,17 @@ function chooseSpecs() {
 }
 
 /**
- * Compares the coverage with the limits in `.nycrc.json`, after the tests passed.
- * @returns {number} The exit code: 1 when a limit is missed.
+ * Applies the `.nycrc.json` coverage limits.
+ * @returns {number} Exit code.
  */
 function checkCoverage() {
     return spawnSync(process.execPath, ['node_modules/nyc/bin/nyc.js', 'check-coverage'], { stdio: 'inherit' }).status ?? 1;
 }
 
 /**
- * Formats an error's first line for a Markdown table cell.
- * @param {string} [error] - The error text.
- * @returns {string} The error on one line, or a dash when empty.
+ * Formats an error for a table cell.
+ * @param {string} [error] - Error text.
+ * @returns {string} First line, or a dash.
  */
 function formatCell(error) {
     if (!error) return '—';
@@ -108,21 +109,31 @@ function formatCell(error) {
 }
 
 /**
- * Builds one summary row per spec across all attempts.
- * @param {Array<{specs: string[], failed: Array<{spec: string, error: string}>}>} attempts - All attempts of the run.
- * @param {string[]} flaky - Specs that failed once and passed on a rerun.
- * @param {string[]} stillFailing - Specs that still failed after the last rerun.
- * @returns {Array<{spec: string, status: string, attempts: number, firstError: string}>} One entry per spec.
+ * Names a spec's final status.
+ * @param {string} spec - Spec path.
+ * @param {string[]} flaky - Flaky specs.
+ * @param {string[]} stillFailing - Failing specs.
+ * @returns {string} 'failed', 'flaky' or 'passed'.
+ */
+function statusOf(spec, flaky, stillFailing) {
+    if (stillFailing.includes(spec)) return 'failed';
+    if (flaky.includes(spec)) return 'flaky';
+    return 'passed';
+}
+
+/**
+ * Summarises each spec across attempts.
+ * @param {Array<{specs: string[], failed: Array<{spec: string, error: string}>}>} attempts - All attempts.
+ * @param {string[]} flaky - Specs passing only on rerun.
+ * @param {string[]} stillFailing - Specs still failing.
+ * @returns {Array<{spec: string, status: string, attempts: number, firstError: string}>} One row per spec.
  */
 function buildSpecSummary(attempts, flaky, stillFailing) {
     const specs = [...new Set(attempts.flatMap((attempt) => attempt.specs))];
     return specs.map((spec) => {
-        let status = 'passed';
-        if (stillFailing.includes(spec)) status = 'failed';
-        else if (flaky.includes(spec)) status = 'flaky';
         return {
             spec,
-            status,
+            status: statusOf(spec, flaky, stillFailing),
             attempts: attempts.filter((attempt) => attempt.specs.includes(spec)).length,
             firstError: attempts.flatMap((attempt) => attempt.failed).find((item) => item.spec === spec)?.error ?? '',
         };
@@ -130,10 +141,11 @@ function buildSpecSummary(attempts, flaky, stillFailing) {
 }
 
 /**
- * Appends a Markdown table of spec results to `GITHUB_STEP_SUMMARY` when running in GitHub Actions.
- * @param {Array<{tests: number, passed: number, specs: string[], failed: Array<{spec: string, error: string}>}>} attempts - All attempts of the run.
- * @param {string[]} flaky - Specs that failed once and passed on a rerun.
- * @param {string[]} stillFailing - Specs that still failed after the last rerun.
+ * Writes the GitHub Actions step summary.
+ * @param {Array<{tests: number, passed: number, specs: string[], failed: Array<{spec: string, error: string}>}>}
+ *     attempts - All attempts.
+ * @param {string[]} flaky - Flaky specs.
+ * @param {string[]} stillFailing - Failing specs.
  */
 function writeStepSummary(attempts, flaky, stillFailing) {
     const summaryPath = process.env.GITHUB_STEP_SUMMARY;
@@ -154,8 +166,8 @@ function writeStepSummary(attempts, flaky, stillFailing) {
 }
 
 /**
- * Runs the specs, reruns the failed ones and writes the summary.
- * @returns {Promise<number>} The exit code: 1 when a spec still fails, or is flaky with `--fail-on-flaky`.
+ * Runs the specs and reruns failures.
+ * @returns {Promise<number>} Exit code.
  */
 async function runWithReruns() {
     OUTPUT_DIRS.forEach((directory) => rmSync(directory, { recursive: true, force: true }));
@@ -165,7 +177,7 @@ async function runWithReruns() {
     const attempts = [await runOnce(specs)];
     if (attempts[0].tests === 0) throw new Error('No test matched the tag or spec.');
 
-    // Only the failed specs run again. A spec that passes on a rerun is reported as flaky, not hidden.
+    // A spec that passes on rerun is reported as flaky, not hidden.
     while (attempts.at(-1).failed.length && attempts.length <= reruns) {
         keepEvidence(attempts.length - 1);
         attempts.push(await runOnce(attempts.at(-1).failed.map(({ spec }) => spec).join(',')));
@@ -189,8 +201,8 @@ async function runWithReruns() {
 }
 
 /**
- * Opens the Cypress app and waits until it is closed.
- * @returns {Promise<number>} The exit code.
+ * Opens the Cypress app until closed.
+ * @returns {Promise<number>} Exit code.
  */
 async function openCypress() {
     await cypress.open({ testingType: 'e2e' });
@@ -199,7 +211,7 @@ async function openCypress() {
 
 // Read by the Cypress and Vite configs.
 process.env.ENABLE_COVERAGE = String(values.coverage);
-// Vite's own server ends this process when the terminal's input closes, so the app is served from ours.
+// Served from here, as Vite's own server exits when stdin closes.
 const vite = await createViteServer({ configFile: 'app/vite.config.js', server: { middlewareMode: true, hmr: false } });
 const app = createHttpServer(vite.middlewares).listen(new URL(SITES.tasks).port);
 await once(app, 'listening');

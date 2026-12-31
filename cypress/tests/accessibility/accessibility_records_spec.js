@@ -2,11 +2,11 @@ import recordsPage from '@pages/recordsPage/recordsPage';
 import { TEST_TAG_ACCESSIBILITY } from '@utils/tags';
 
 describe('Accessibility - Records', () => {
-    // Known problems of the site: unnamed search button, page size list, and home link, plus an image without text.
+    // Site's known problems: unnamed button, select and link, and an image without alt text.
     const KNOWN_RULES = ['button-name', 'image-alt', 'link-name', 'select-name'];
 
     /**
-     * Test Description: Opens the records page and verifies that it breaks no critical or serious accessibility rule.
+     * Test Description: critical and serious rules on the records page.
      */
     it('Records has no critical or serious problem', TEST_TAG_ACCESSIBILITY, () => {
         recordsPage.open();

@@ -6,7 +6,7 @@ import { requireExpectations, requireKeys } from '@utils/options';
 import selectors from './selectors';
 
 /**
- * The details of one product.
+ * Product details page.
  */
 class ProductPage {
     /**
@@ -17,11 +17,11 @@ class ProductPage {
     }
 
     /**
-     * Sets how many pieces to buy with the buttons beside the box, then adds them to the cart.
-     * @param {object} config - What to do. A value left out is left alone.
-     * @param {number|number[]} [config.quantity] - Pieces wanted, one or more, or several set one after another.
-     * @param {number} [config.decreaseBy] - Presses of the minus button, after the quantity is set.
-     * @param {boolean} [config.addToCart] - True to add them and wait until the shop confirms it.
+     * Sets the quantity and optionally adds to cart.
+     * @param {object} config - Actions; omitted keys are skipped.
+     * @param {number|number[]} [config.quantity] - Target, or targets in turn.
+     * @param {number} [config.decreaseBy] - Extra minus presses.
+     * @param {boolean} [config.addToCart] - Adds and awaits confirmation.
      * @example
      * productPage.configureProduct({ quantity: 2, addToCart: true });
      */
@@ -38,11 +38,11 @@ class ProductPage {
     }
 
     /**
-     * Verifies what the product page shows.
-     * @param {object} expected - What the page must show. A value left out is not checked.
+     * Verifies the product page.
+     * @param {object} expected - Checks; omitted keys are skipped.
      * @param {string} [expected.name] - Product name.
-     * @param {number} [expected.quantity] - Content of the quantity box.
-     * @param {number} [expected.price] - Price of one piece.
+     * @param {number} [expected.quantity] - Quantity box value.
+     * @param {number} [expected.price] - Unit price.
      * @example
      * productPage.checkProduct({ name: 'Claw Hammer', quantity: 1 });
      */
@@ -58,8 +58,8 @@ class ProductPage {
     }
 
     /**
-     * Presses plus or minus until the box holds a quantity.
-     * @param {number} quantity - Pieces wanted.
+     * Steps the quantity to a target.
+     * @param {number} quantity - Target.
      */
     #configureQuantity(quantity) {
         if (!Number.isInteger(quantity) || quantity < 1) throw new Error(`Invalid quantity "${quantity}".`);

@@ -1,7 +1,7 @@
 /**
- * Gives a page the methods of a shared component, so a test calls them on the page itself.
- * @param {object} page - The page that receives the methods.
- * @param {object} component - The component that has them.
+ * Copies a component's methods onto a page.
+ * @param {object} page - Target.
+ * @param {object} component - Source.
  */
 export function attachComponent(page, component) {
     Object.getOwnPropertyNames(Object.getPrototypeOf(component))

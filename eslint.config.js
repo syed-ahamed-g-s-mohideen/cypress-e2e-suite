@@ -9,9 +9,9 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 
-// Hooks and tests need a comment as much as a method does.
+// Hooks and tests need JSDoc too.
 const TEST_BLOCKS = 'ExpressionStatement > CallExpression[callee.name=/^(it|before|beforeEach|after|afterEach)$/]';
-// Every function and class says what it is for.
+// Required on every function and class.
 const REQUIRED_JSDOC = {
     ArrowFunctionExpression: true,
     ClassDeclaration: true,
@@ -20,7 +20,7 @@ const REQUIRED_JSDOC = {
     FunctionExpression: true,
     MethodDefinition: true,
 };
-// A constructor without parameters needs a comment too.
+// Includes parameterless constructors.
 const JSDOC_OPTIONS = { require: REQUIRED_JSDOC, checkConstructors: true, exemptEmptyConstructors: false };
 
 export default [
@@ -64,7 +64,7 @@ export default [
             'unused-imports/no-unused-imports': 'error',
 
             'jsdoc/no-undefined-types': ['error', { definedTypes: ['Cypress', 'JQuery'] }],
-            // A comment block opens and closes on lines of its own.
+            // No single-line blocks.
             'jsdoc/multiline-blocks': ['error', { noSingleLineBlocks: true, singleLineTags: [] }],
             'jsdoc/require-description': 'error',
             'jsdoc/require-jsdoc': ['error', JSDOC_OPTIONS],
@@ -77,10 +77,10 @@ export default [
         },
     },
     {
-        // A spec reads as steps. Browser commands belong to page objects and components.
+        // Specs use page objects, never `cy`.
         files: ['cypress/tests/**/*.js'],
         rules: {
-            // A rule's options replace the ones above, so what is required is said again.
+            // Rule options replace, so repeat them.
             'jsdoc/require-jsdoc': ['error', { ...JSDOC_OPTIONS, contexts: [TEST_BLOCKS] }],
             'no-restricted-globals': ['error', { name: 'cy', message: 'Call a page object or component instead.' }],
         },

@@ -1,4 +1,4 @@
-// Public practice sites with no real data, and the task list app of this repository.
+// Public practice sites and this repository's app.
 export const SITES = {
     shop: 'https://practicesoftwaretesting.com',
     records: 'https://demoqa.com',

@@ -3,7 +3,7 @@ import { uniqueName } from '@utils/data';
 import { TEST_TAG_REGRESSION, TEST_TAG_SMOKE } from '@utils/tags';
 
 describe('Records', () => {
-    // The records the site starts with.
+    // The site's starting records.
     const SEEDED = ['cierra@example.com', 'alden@example.com', 'kierra@example.com'];
     const ALL_FIELDS = ['firstName', 'lastName', 'email', 'age', 'salary', 'department'];
 
@@ -33,7 +33,7 @@ describe('Records', () => {
     ];
 
     /**
-     * Prepares a new record and opens the list before each test.
+     * Opens the list with a new record ready.
      */
     beforeEach('Open the list with a new record ready', () => {
         record = {
@@ -49,26 +49,22 @@ describe('Records', () => {
     });
 
     /**
-     * Test Description: Adds a record, changes it, then deletes it, verifying the list after each change.
+     * Test Description: the list after each change.
      */
     it('Adds, edits and deletes a record', TEST_TAG_SMOKE, () => {
-        // --- Step 1: Add ---
         recordsPage.addRecord(record);
         recordsPage.checkRecordList({ records: [record], count: SEEDED.length + 1, listed: SEEDED });
 
-        // --- Step 2: Edit two fields; the others stay ---
         const changes = { salary: '6500', department: 'Support' };
         recordsPage.editRecord(record.email, changes);
         recordsPage.checkRecordList({ records: [{ ...record, ...changes }], count: SEEDED.length + 1 });
 
-        // --- Step 3: Delete ---
         recordsPage.configureRecordList({ remove: [record.email] });
         recordsPage.checkRecordList({ count: SEEDED.length, listed: SEEDED, notListed: [record.email] });
     });
 
     /**
-     * Test Description: Opens a record to edit and verifies that the form holds its values, then leaves without
-     * saving a change.
+     * Test Description: the form holds the values and closing keeps them.
      */
     it('Keeps a record when its edit is closed', TEST_TAG_REGRESSION, () => {
         recordsPage.addRecord(record);
@@ -79,7 +75,7 @@ describe('Records', () => {
     });
 
     /**
-     * Test Description: Searches for a new record and verifies that it is the one listed, then clears the search.
+     * Test Description: search, then clear.
      */
     it('Finds a record by its email', TEST_TAG_REGRESSION, () => {
         recordsPage.addRecord(record);
@@ -91,7 +87,7 @@ describe('Records', () => {
     });
 
     /**
-     * Test Description: Searches by a department and by a word nothing holds.
+     * Test Description: a department, then a word nothing holds.
      */
     it('Searches every column', TEST_TAG_REGRESSION, () => {
         recordsPage.configureRecordList({ search: 'Insurance' });
@@ -101,7 +97,7 @@ describe('Records', () => {
     });
 
     /**
-     * Test Description: Types more than the age and salary fields take and verifies what they keep.
+     * Test Description: length limits of age and salary.
      */
     it('Takes no more than two digits of age and ten of salary', TEST_TAG_REGRESSION, () => {
         recordsPage.configureRecordForm({ openFor: 'new', age: '123', salary: '123456789012' });
@@ -110,7 +106,7 @@ describe('Records', () => {
 
     closeCases.forEach(({ description, proceed }) => {
         /**
-         * Test Description: Fills a new record and leaves the form without submitting it.
+         * Test Description: leaving a filled form adds nothing.
          */
         it(`Adds nothing when the form is closed with ${description}`, TEST_TAG_REGRESSION, () => {
             recordsPage.configureRecordForm({ openFor: 'new', ...record, proceed });
@@ -121,7 +117,7 @@ describe('Records', () => {
 
     refusedCases.forEach(({ description, values, refused, isComplete = false }) => {
         /**
-         * Test Description: Submits a wrong form and verifies that it stays open and marks only the wrong fields.
+         * Test Description: only the wrong fields are marked.
          */
         it(`Refuses a record when ${description}`, TEST_TAG_REGRESSION, () => {
             const fields = isComplete ? { ...record, ...values } : values;

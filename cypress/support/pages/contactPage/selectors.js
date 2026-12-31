@@ -1,12 +1,12 @@
 const selectors = {
     /**
-     * Builds the selector of one form field.
+     * Selects a form field.
      * @param {string} name - Field name.
      * @returns {string} The selector.
      */
     field: (name) => `form [data-test=${name}]`,
     /**
-     * Builds the selector of one field's error.
+     * Selects a field's error.
      * @param {string} name - Field name.
      * @returns {string} The selector.
      */

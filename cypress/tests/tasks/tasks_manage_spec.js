@@ -46,7 +46,7 @@ describe('Tasks', () => {
     ];
 
     /**
-     * Opens an empty list before each test.
+     * Opens an empty list.
      */
     beforeEach('Open the task list', () => {
         tasksPage.open();
@@ -54,10 +54,9 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Adds two tasks, completes one and deletes the other, verifying the list and the count after each change.
+     * Test Description: list and count after each change.
      */
     it('Adds, completes and deletes tasks', TEST_TAG_SMOKE, () => {
-        // --- Step 1: Add two tasks ---
         tasksPage.configureTaskList({
             add: [{ title: FIRST_TASK, priority: 'High' }, { title: SECOND_TASK }],
         });
@@ -71,7 +70,6 @@ describe('Tasks', () => {
             totalCount: 2,
         });
 
-        // --- Step 2: Complete the first task ---
         tasksPage.configureTaskList({ done: { [FIRST_TASK]: true } });
         tasksPage.checkTaskList({
             tasks: [{ title: FIRST_TASK, isDone: true }, { title: SECOND_TASK, isDone: false }],
@@ -79,13 +77,12 @@ describe('Tasks', () => {
             totalCount: 2,
         });
 
-        // --- Step 3: Delete the second task ---
         tasksPage.configureTaskList({ remove: [SECOND_TASK] });
         tasksPage.checkTaskList({ titles: [FIRST_TASK], openCount: 0, totalCount: 1 });
     });
 
     /**
-     * Test Description: Unticks a done task and verifies that it counts as open again.
+     * Test Description: an unticked task counts as open.
      */
     it('Opens a done task again', TEST_TAG_REGRESSION, () => {
         tasksPage.configureTaskList({ add: [{ title: FIRST_TASK }], done: { [FIRST_TASK]: true } });
@@ -96,7 +93,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Adds a task with the Enter key.
+     * Test Description: adding without the button.
      */
     it('Adds a task with the Enter key', TEST_TAG_REGRESSION, () => {
         tasksPage.configureTaskList({ add: [{ title: FIRST_TASK, priority: 'Low', submitWith: 'enter' }] });
@@ -104,7 +101,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Ticks a task with the keyboard and deletes a task, verifying that focus stays on the list.
+     * Test Description: focus stays on the list.
      */
     it('Keeps keyboard focus on the list after toggling or deleting', TEST_TAG_REGRESSION, () => {
         tasksPage.configureTaskList({
@@ -119,7 +116,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Ticks a task that then leaves the filtered list, and deletes the last one. The focus stays on the page.
+     * Test Description: focus survives a row leaving the view.
      */
     it('Moves keyboard focus on when a task leaves the list', TEST_TAG_REGRESSION, () => {
         tasksPage.configureTaskList({
@@ -136,16 +133,15 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Filters the list by open and done tasks and verifies which task each filter shows.
+     * Test Description: what each filter shows.
      */
     it('Filters open and done tasks', TEST_TAG_REGRESSION, () => {
-        // --- Step 1: Add one open task and one done task ---
         tasksPage.configureTaskList({
             add: [{ title: FIRST_TASK }, { title: SECOND_TASK }],
             done: { [SECOND_TASK]: true },
         });
 
-        // --- Step 2: Verify each filter; the count is of all tasks under every filter ---
+        // The count covers all tasks under every filter.
         tasksPage.configureTaskList({ filter: 'open' });
         tasksPage.checkTaskList({ titles: [FIRST_TASK], openCount: 1, totalCount: 2 });
         tasksPage.configureTaskList({ filter: 'done' });
@@ -155,7 +151,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Adds a task while only done tasks are shown. It is counted, and listed under the other filters.
+     * Test Description: a hidden task is still counted.
      */
     it('Adds a task that the filter in use hides', TEST_TAG_REGRESSION, () => {
         tasksPage.configureTaskList({ filter: 'done', add: [{ title: FIRST_TASK }] });
@@ -166,8 +162,7 @@ describe('Tasks', () => {
     });
 
     /**
-     * Test Description: Opens the page again and verifies that the tasks, their state and priority were saved, and
-     * that the filter was not.
+     * Test Description: tasks persist, the filter does not.
      */
     it('Keeps tasks after the page is opened again', TEST_TAG_REGRESSION, () => {
         tasksPage.configureTaskList({
@@ -188,7 +183,7 @@ describe('Tasks', () => {
 
     damagedCases.forEach(({ description, savedData, expected }) => {
         /**
-         * Test Description: Opens the page with damaged saved data and verifies that only valid entries are kept and the list still works.
+         * Test Description: valid entries survive damaged data.
          */
         it(`Opens cleanly when the saved data ${description}`, TEST_TAG_REGRESSION, () => {
             tasksPage.open({ savedData });
@@ -200,7 +195,7 @@ describe('Tasks', () => {
 
     acceptedCases.forEach(({ description, title, listed }) => {
         /**
-         * Test Description: Adds a task whose title is at an edge of what is allowed and verifies what is listed.
+         * Test Description: titles at the limits.
          */
         it(`Accepts a title that ${description}`, TEST_TAG_REGRESSION, () => {
             tasksPage.configureTaskList({ add: [{ title }] });
@@ -210,8 +205,7 @@ describe('Tasks', () => {
 
     refusedCases.forEach(({ description, title, error }) => {
         /**
-         * Test Description: Tries to add a wrong task and verifies the message, that the list did not change and that
-         * the form keeps what was typed. The next good task clears the message.
+         * Test Description: message shown, nothing added, input kept until a valid task.
          */
         it(`Refuses a task when ${description}`, TEST_TAG_REGRESSION, () => {
             tasksPage.configureTaskList({ add: [{ title: FIRST_TASK }] });

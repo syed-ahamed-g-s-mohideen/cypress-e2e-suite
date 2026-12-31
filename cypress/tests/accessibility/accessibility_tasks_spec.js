@@ -3,7 +3,7 @@ import { TEST_TAG_ACCESSIBILITY } from '@utils/tags';
 
 describe('Accessibility - Tasks', () => {
     /**
-     * Test Description: Scans the empty task list for critical and serious accessibility problems.
+     * Test Description: scans the empty list.
      */
     it('Empty task list has no critical or serious problem', TEST_TAG_ACCESSIBILITY, () => {
         tasksPage.open();
@@ -12,7 +12,7 @@ describe('Accessibility - Tasks', () => {
     });
 
     /**
-     * Test Description: Scans a list with an open task and a done one, then the same page with an error message on it.
+     * Test Description: scans tasks, then an error message.
      */
     it('Task list with tasks and an error has no critical or serious problem', TEST_TAG_ACCESSIBILITY, () => {
         tasksPage.open();

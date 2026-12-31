@@ -12,7 +12,7 @@ const SUBMIT_WITH = ['button', 'enter', 'none'];
 const INPUTS = ['mouse', 'keyboard'];
 
 /**
- * The task list of the app in this repository.
+ * The task list app.
  */
 class TasksPage {
     /**
@@ -24,14 +24,14 @@ class TasksPage {
 
     /**
      * Opens the task list.
-     * @param {object} [options] - How to open it.
-     * @param {string} [options.savedData] - Text to put in the app's storage before it loads.
+     * @param {object} [options] - Settings.
+     * @param {string} [options.savedData] - Storage text to preload.
      */
     open({ savedData } = {}) {
         cy.visit(SITES.tasks, {
             /**
-             * Fills the app's storage before the app reads it.
-             * @param {Window} window - The window about to load.
+             * Preloads storage.
+             * @param {Window} window - Page window.
              */
             onBeforeLoad: (window) => {
                 if (savedData !== undefined) window.localStorage.setItem(STORAGE_KEY, savedData);
@@ -41,12 +41,11 @@ class TasksPage {
     }
 
     /**
-     * Fills the form of a new task and sends it. What the list makes of it is left to the caller, so a title the app
-     * refuses can be sent too.
-     * @param {object} config - What to fill. A value left out is left alone.
-     * @param {string} [config.title] - Task title. An empty one empties the box.
+     * Fills and sends the new task form without judging the result.
+     * @param {object} config - Values; omitted keys are skipped.
+     * @param {string} [config.title] - Empty clears.
      * @param {string} [config.priority] - 'Low', 'Normal' or 'High'.
-     * @param {string} [config.submitWith] - 'button' (default), 'enter' from the title box, or 'none'.
+     * @param {string} [config.submitWith] - 'button' (default), 'enter' or 'none'.
      * @example
      * tasksPage.configureNewTask({ title: '', submitWith: 'enter' });
      */
@@ -57,20 +56,24 @@ class TasksPage {
 
         if (title !== undefined) this.#configureTitle(title);
         if (priority !== undefined) this.#configurePriority(priority);
-        if (submitWith === 'button') cy.get(selectors.addButton).click();
-        if (submitWith === 'enter') cy.get(selectors.title).type('{enter}');
+        switch (submitWith) {
+            case 'button':
+                cy.get(selectors.addButton).click();
+                break;
+            case 'enter':
+                cy.get(selectors.title).type('{enter}');
+                break;
+        }
     }
 
     /**
-     * Works the list: picks a filter, adds tasks, ticks and unticks tasks, then deletes tasks, in that order. Each
-     * step waits for the list to show it.
-     * @param {object} config - What to do. A value left out is left alone.
+     * Filters, adds, ticks and deletes, in that order.
+     * @param {object} config - Actions; omitted keys are skipped.
      * @param {string} [config.filter] - 'all', 'open' or 'done'.
-     * @param {Array<{title: string, priority?: string, submitWith?: string}>} [config.add] - Tasks the app is meant
-     * to accept. The priority is 'Normal' and submitWith 'button' when left out. 'enter' sends from the title box.
-     * @param {Object<string, boolean>} [config.done] - By title: true ticks the task, false unticks it.
-     * @param {string[]} [config.remove] - Titles of the tasks to delete.
-     * @param {string} [config.using] - 'mouse' (default) or 'keyboard', for ticking and deleting.
+     * @param {Array<{title: string, priority?: string, submitWith?: string}>} [config.add] - Valid tasks to add.
+     * @param {Object<string, boolean>} [config.done] - Ticked state by title.
+     * @param {string[]} [config.remove] - Titles to delete.
+     * @param {string} [config.using] - 'mouse' (default) or 'keyboard'.
      * @example
      * tasksPage.configureTaskList({ add: [{ title: 'Buy milk' }], done: { 'Buy milk': true }, using: 'keyboard' });
      */
@@ -86,12 +89,12 @@ class TasksPage {
     }
 
     /**
-     * Verifies what the form of a new task holds and says.
-     * @param {object} expected - What the form must show. A value left out is not checked.
-     * @param {string} [expected.title] - Content of the title box.
+     * Verifies the new task form.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {string} [expected.title] - Title box value.
      * @param {string} [expected.priority] - Picked priority.
-     * @param {string} [expected.error] - Message under the form. An empty one means no message.
-     * @param {boolean} [expected.isTitleFocused] - Whether the title box has the keyboard focus.
+     * @param {string} [expected.error] - Error text, empty for none.
+     * @param {boolean} [expected.isTitleFocused] - Keyboard focus on the title.
      * @example
      * tasksPage.checkNewTask({ error: 'Enter a task.' });
      */
@@ -99,23 +102,27 @@ class TasksPage {
         requireExpectations(expected, ['title', 'priority', 'error', 'isTitleFocused']);
         const { title, priority, error, isTitleFocused } = expected;
 
-        if (title !== undefined) cy.get(selectors.title).should('have.value', title);
-        if (priority !== undefined) cy.get(selectors.priority).should('have.value', priority);
-        if (error !== undefined) cy.get(selectors.error).should('have.text', error);
+        [
+            [selectors.title, 'have.value', title],
+            [selectors.priority, 'have.value', priority],
+            [selectors.error, 'have.text', error],
+        ]
+            .filter(([, , value]) => value !== undefined)
+            .forEach(([selector, chainer, value]) => cy.get(selector).should(chainer, value));
         if (isTitleFocused !== undefined) {
             cy.get(selectors.title).should(isTitleFocused ? 'be.focused' : 'not.be.focused');
         }
     }
 
     /**
-     * Verifies what the list shows.
-     * @param {object} expected - What the list must show. A value left out is not checked.
-     * @param {string[]} [expected.titles] - Every listed task, in order, with no other task or text. Empty for none.
-     * @param {Array<{title: string, priority?: string, isDone?: boolean}>} [expected.tasks] - Single tasks to verify.
-     * @param {number} [expected.openCount] - Open tasks, as the count under the list says.
-     * @param {number} [expected.totalCount] - All tasks, as the count under the list says.
-     * @param {string} [expected.filter] - The filter in use.
-     * @param {string} [expected.focusedTask] - Title of the task whose checkbox has the keyboard focus.
+     * Verifies the list.
+     * @param {object} expected - Checks; omitted keys are skipped.
+     * @param {string[]} [expected.titles] - All titles, in order.
+     * @param {Array<{title: string, priority?: string, isDone?: boolean}>} [expected.tasks] - Tasks to verify.
+     * @param {number} [expected.openCount] - Open count shown.
+     * @param {number} [expected.totalCount] - Total shown.
+     * @param {string} [expected.filter] - Active filter.
+     * @param {string} [expected.focusedTask] - Task with focused checkbox.
      * @example
      * tasksPage.checkTaskList({ titles: ['Buy milk'], openCount: 1, totalCount: 2 });
      */
@@ -133,15 +140,15 @@ class TasksPage {
     /**
      * Returns the row of a task.
      * @param {string} title - Task title.
-     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} The Cypress chainable object for the row.
+     * @returns {Cypress.Chainable<JQuery<HTMLElement>>} Row.
      */
     #getRow(title) {
         return cy.contains(selectors.row, title);
     }
 
     /**
-     * Puts a title in the title box.
-     * @param {string} title - The title. An empty one empties the box.
+     * Sets the title box.
+     * @param {string} title - Empty clears.
      */
     #configureTitle(title) {
         cy.get(selectors.title).clear();
@@ -170,8 +177,8 @@ class TasksPage {
     }
 
     /**
-     * Adds a task the app is meant to accept, and verifies that the form is ready for the next one.
-     * @param {object} task - The task.
+     * Adds a valid task.
+     * @param {object} task - New task.
      * @param {string} task.title - Task title.
      * @param {string} [task.priority] - 'Low', 'Normal' (default) or 'High'.
      * @param {string} [task.submitWith] - 'button' (default) or 'enter'.
@@ -186,9 +193,9 @@ class TasksPage {
     }
 
     /**
-     * Ticks or unticks one task. A task that is already as wanted is left alone.
+     * Ticks or unticks a task.
      * @param {string} title - Task title.
-     * @param {boolean} isDone - Whether it must end up ticked.
+     * @param {boolean} isDone - Target state.
      * @param {string} using - 'mouse' or 'keyboard'.
      */
     #configureDone(title, isDone, using) {
@@ -209,7 +216,7 @@ class TasksPage {
     }
 
     /**
-     * Deletes one task and waits for its row to go.
+     * Deletes a task.
      * @param {string} title - Task title.
      * @param {string} using - 'mouse' or 'keyboard'.
      */
@@ -224,8 +231,8 @@ class TasksPage {
     }
 
     /**
-     * Verifies the tasks listed, in order, and that no other task or extra text is listed.
-     * @param {string[]} titles - Expected titles.
+     * Verifies exactly these titles.
+     * @param {string[]} titles - In order.
      */
     #checkTitles(titles) {
         cy.get(selectors.row).should('have.length', titles.length);
@@ -239,11 +246,11 @@ class TasksPage {
     }
 
     /**
-     * Verifies one task's priority, tick and delete button.
-     * @param {object} task - The task.
+     * Verifies a task's row.
+     * @param {object} task - Expected task.
      * @param {string} task.title - Task title.
-     * @param {string} [task.priority] - Priority the row must show.
-     * @param {boolean} [task.isDone] - Whether it must be ticked.
+     * @param {string} [task.priority] - Shown priority.
+     * @param {boolean} [task.isDone] - Ticked state.
      */
     #checkTask(task) {
         requireKeys(task, ['title', 'priority', 'isDone']);
@@ -257,7 +264,7 @@ class TasksPage {
     }
 
     /**
-     * Verifies the count under the list.
+     * Verifies the task count.
      * @param {number} [open] - Open tasks.
      * @param {number} [total] - All tasks.
      */
